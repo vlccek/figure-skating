@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+
+# Vite / vitest / tooling caches
+.vite/
+*.tsbuildinfo
+
+# Editor & OS
+.DS_Store
+*.local
+.idea/
+.vscode/

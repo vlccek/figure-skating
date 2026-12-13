@@ -3,13 +3,13 @@ import { computed } from 'vue'
 
 import { useProgressStore } from '@/stores'
 import { tricks } from '@/data'
+import { ProgressBackupPanel } from '@/components/progress'
 
 import type { ProgressStatus, TrickStyle } from '@/types'
 
 /**
  * Progress overview: global stats, breakdown per level and style, the list
- * of tricks currently in progress and a reserved "Záloha dat" section that
- * T10 fills with the `ProgressBackupPanel`.
+ * of tricks currently in progress and the JSON backup panel (T10).
  */
 const progressStore = useProgressStore()
 
@@ -107,10 +107,11 @@ const hasAnyProgress = computed(() => trackedTricks.value.length > 0)
       </ul>
     </section>
 
-    <!-- Reserved for T10: <ProgressBackupPanel /> -->
-    <section id="backup" class="rounded-2xl border border-dashed border-slate-300 bg-white p-4" aria-label="Záloha dat">
-      <h2 class="text-lg font-semibold">Záloha dat</h2>
-      <p class="mt-1 text-sm text-slate-500">Export a import progresu do JSON bude doplněn v dalším kroku.</p>
-    </section>
+    <ProgressBackupPanel
+      :records="progressStore.records"
+      @merge="progressStore.mergeRecords($event)"
+      @replace="progressStore.replaceAll($event)"
+      @reset="progressStore.resetProgress()"
+    />
   </div>
 </template>

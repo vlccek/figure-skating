@@ -1,0 +1,153 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { TrickDetail } from '@/components/trick'
+import { JumpViewer3D } from '@/components/viewer3d'
+import { SmartVideoPlayer } from '@/components/video'
+import { getTrickById } from '@/data'
+import { useProgressStore } from '@/stores'
+import { parseMocapClip } from '@/utils/mocapParser'
+
+import type { MocapClip, ProgressStatus } from '@/types'
+
+/**
+ * Trick detail page: connects `TrickDetail` (slots `#video` and `#viewer3d`)
+ * with the video player, the 3D viewer, the progress store and mocap
+ * loading. Reacts to `route.params.id` changes (same component is reused
+ * when navigating between a trick and its prerequisites).
+ */
+const route = useRoute()
+const router = useRouter()
+const progressStore = useProgressStore()
+
+const trickId = computed(() => String(route.params.id ?? ''))
+const trick = computed(() => getTrickById(trickId.value))
+const progress = computed(() => progressStore.getTrickProgress(trickId.value))
+const isUnlocked = computed(() => progressStore.isTrickUnlocked(trickId.value))
+const prerequisiteTricks = computed(() =>
+  (trick.value?.prerequisites ?? []).map((id) => {
+    const prerequisite = getTrickById(id)
+    return {
+      id,
+      name: prerequisite?.name ?? id,
+      status: progressStore.getTrickProgress(id).status as ProgressStatus,
+    };
+  }),
+)
+
+// --- Network status (replaced by the shared composable in T11) -------------
+const isOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
+function handleOnline(): void {
+  isOnline.value = true
+}
+function handleOffline(): void {
+  isOnline.value = false
+}
+
+// --- Mocap loading with race-condition protection ---------------------------
+const mocapClip = ref<MocapClip | null>(null)
+const mocapLoading = ref(false)
+const mocapError = ref<string | null>(null)
+let abortController: AbortController | null = null
+
+async function loadMocap(mocapFile: string | undefined, signal: AbortSignal): Promise<void> {
+  if (!mocapFile) {
+    mocapClip.value = null
+    mocapLoading.value = false
+    mocapError.value = null
+    return
+  }
+  mocapClip.value = null
+  mocapError.value = null
+  mocapLoading.value = true
+  try {
+    const response = await fetch(mocapFile, { signal })
+    if (!response.ok) {
+      throw new Error(`Soubor 3D modelu vrátil chybu HTTP ${response.status}.`)
+    }
+    const clip = parseMocapClip(await response.json())
+    if (!signal.aborted) mocapClip.value = clip
+  } catch (error) {
+    if (signal.aborted) return
+    mocapError.value = error instanceof Error ? error.message : '3D model se nepodařilo načíst.'
+  } finally {
+    if (!signal.aborted) mocapLoading.value = false
+  }
+}
+
+watch(
+  () => trick.value?.mocapFile,
+  (mocapFile) => {
+    abortController?.abort()
+    abortController = new AbortController()
+    void loadMocap(mocapFile, abortController.signal)
+  },
+  { immediate: true },
+)
+
+// Scroll to the top when another trick is opened.
+watch(trickId, () => {
+  window.scrollTo({ top: 0 })
+})
+
+onMounted(() => {
+  window.addEventListener('online', handleOnline)
+  window.addEventListener('offline', handleOffline)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('online', handleOnline)
+  window.removeEventListener('offline', handleOffline)
+  abortController?.abort()
+})
+
+function onUpdateStatus(status: ProgressStatus): void {
+  progressStore.setStatus(trickId.value, status)
+}
+
+function onUpdateNotes(notes: string): void {
+  progressStore.setNotes(trickId.value, notes)
+}
+
+function onSelectTrick(id: string): void {
+  void router.push({ name: 'trick-detail', params: { id } })
+}
+
+function goBack(): void {
+  void router.push({ name: 'home' })
+}
+</script>
+
+<template>
+  <div v-if="!trick" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+    <h1 class="text-xl font-bold text-slate-900">Prvek nebyl nalezen</h1>
+    <p class="mt-2 text-sm text-slate-600">Prvek „{{ trickId }}“ v kurikulu neexistuje.</p>
+    <button
+      type="button"
+      class="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+      @click="goBack"
+    >
+      Zpět na kurikulum
+    </button>
+  </div>
+
+  <TrickDetail
+    v-else
+    :trick="trick"
+    :progress="progress"
+    :prerequisite-tricks="prerequisiteTricks"
+    :is-unlocked="isUnlocked"
+    @update-status="onUpdateStatus"
+    @update-notes="onUpdateNotes"
+    @select-trick="onSelectTrick"
+    @back="goBack"
+  >
+    <template #video>
+      <SmartVideoPlayer :segments="trick.videoSegments" :is-online="isOnline" />
+    </template>
+    <template #viewer3d>
+      <JumpViewer3D :clip="mocapClip" :loading="mocapLoading" :error="mocapError" />
+    </template>
+  </TrickDetail>
+</template>

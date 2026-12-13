@@ -17,6 +17,17 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    environmentOptions: {
+      happyDOM: {
+        settings: {
+          // Unit tests must not download the real YouTube IFrame API script;
+          // the composable under test inserts it manually.
+          disableJavaScriptFileLoading: true,
+          // Dispatch a synthetic "load" instead of logging a DOMException.
+          handleDisabledFileLoadingAsSuccess: true,
+        },
+      },
+    },
     include: ['src/**/*.{test,spec}.ts'],
     // TODO: remove `passWithNoTests` once Wave 0 tasks (T02+) add the first real tests.
     passWithNoTests: true,

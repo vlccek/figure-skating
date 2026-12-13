@@ -4,7 +4,13 @@ import type { ProgressStatus, TrickLevel, TrickProgress } from '@/types';
 
 import { getTrickById, tricks } from '@/data';
 
-import { createLocalStorageAdapter, type StorageAdapter } from './persistence';
+import { createLocalStorageAdapter, DANGEROUS_KEYS, type StorageAdapter } from './persistence';
+
+function parseTimestamp(value: string | undefined): number {
+  if (!value) return -Infinity;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? -Infinity : ms;
+}
 
 /**
  * Storage adapter used by the progress store. Defaults to `localStorage`;
@@ -28,7 +34,7 @@ export function getProgressStorageAdapter(): StorageAdapter {
  */
 export const useProgressStore = defineStore('progress', {
   state: () => ({
-    records: {} as Record<string, TrickProgress>,
+    records: storageAdapter.load() as Record<string, TrickProgress>,
   }),
 
   getters: {
@@ -156,13 +162,14 @@ export const useProgressStore = defineStore('progress', {
     /** Merges records keeping the entry with the newer `updatedAt` on collision. */
     mergeRecords(records: Record<string, TrickProgress>): void {
       for (const [key, incoming] of Object.entries(records)) {
+        if (DANGEROUS_KEYS.has(key)) continue;
         const existing = this.records[key];
         if (!existing) {
-          this.records[key] = incoming;
+          this.records[key] = { ...incoming };
           continue;
         }
-        if ((incoming.updatedAt ?? '') > (existing.updatedAt ?? '')) {
-          this.records[key] = incoming;
+        if (parseTimestamp(incoming.updatedAt) > parseTimestamp(existing.updatedAt)) {
+          this.records[key] = { ...incoming };
         }
       }
       this.persist();

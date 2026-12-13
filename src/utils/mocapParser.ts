@@ -1,3 +1,5 @@
+import { convertH36mToMocapClip, isH36mPayload } from './h36mAdapter';
+
 import type {
   BoneConnection,
   JointCoordinate,
@@ -74,14 +76,14 @@ function asFiniteNumber(value: unknown): number | undefined {
 
 function parseJointCoordinate(value: unknown, jointName: string): JointCoordinate {
   if (!isRecord(value)) {
-    throw new MocapParseError(`Klub „${jointName}“ nemá platnou souřadnici (objekt).`);
+    throw new MocapParseError(`Kloub „${jointName}“ nemá platnou souřadnici (objekt).`);
   }
   const x = asFiniteNumber(value['x']);
   const y = asFiniteNumber(value['y']);
   const z = asFiniteNumber(value['z']);
   if (x === undefined || y === undefined || z === undefined) {
     throw new MocapParseError(
-      `Klub „${jointName}“ nemá platné číselné souřadnice x, y, z (NaN a nekonečno nejsou povoleny).`,
+      `Kloub „${jointName}“ nemá platné číselné souřadnice x, y, z (NaN a nekonečno nejsou povoleny).`,
     );
   }
   const coordinate: JointCoordinate = { x, y, z };
@@ -111,7 +113,7 @@ function parseMotionFrame(value: unknown, index: number): MotionFrame {
   const joints = {} as Record<JointName, JointCoordinate>;
   for (const jointName of ALL_JOINT_NAMES) {
     if (!(jointName in rawJoints)) {
-      throw new MocapParseError(`Snímek ${frameIndex} postrádá klub „${jointName}“.`);
+      throw new MocapParseError(`Snímek ${frameIndex} postrádá kloub „${jointName}“.`);
     }
     joints[jointName] = parseJointCoordinate(rawJoints[jointName], jointName);
   }
@@ -151,9 +153,13 @@ function parseKeyEvents(
   }
   const keyEvents: NonNullable<MocapClip['keyEvents']> = {};
   const readFrame = (key: 'takeoffFrame' | 'apexFrame' | 'landingFrame'): void => {
-    const frame = asFiniteNumber(value[key]);
-    if (frame === undefined) return;
-    if (!Number.isInteger(frame) || frame < 0 || frame > maxFrameIndex) {
+    const rawFrame = value[key];
+    if (rawFrame === undefined) return;
+    const frame = asFiniteNumber(rawFrame);
+    if (frame === undefined || !Number.isInteger(frame)) {
+      throw new MocapParseError(`„keyEvents.${key}“ musí být celé číslo.`);
+    }
+    if (frame < 0 || frame > maxFrameIndex) {
       throw new MocapParseError(`„keyEvents.${key}“ odkazuje mimo rozsah snímků klipu.`);
     }
     keyEvents[key] = frame;
@@ -165,12 +171,23 @@ function parseKeyEvents(
 }
 
 /**
- * Validates unknown JSON (e.g. from `fetch` of `/mocap/*.json`) into a
- * `MocapClip`. Throws a descriptive Czech `Error` for missing or broken fields.
- * Missing `bones` fall back to the default skeleton; the result is normalized
- * (sorted frames, feet anchored to the ice plane).
+ * Validates unknown JSON (e.g. from `fetch` of `/mocap/*.json` or local user
+ * upload) into a normalized `MocapClip`. Automatically detects raw Human3.6M
+ * payloads (FS-Jump3D / AthletePose3D) and converts them before normalization.
  */
-export function parseMocapClip(raw: unknown): MocapClip {
+export function parseMocapClip(
+  raw: unknown,
+  fallbackMeta?: { id?: string; trickId?: string },
+): MocapClip {
+  if (isH36mPayload(raw)) {
+    const converted = convertH36mToMocapClip(raw, {
+      id: fallbackMeta?.id ?? 'custom-h36m',
+      trickId: fallbackMeta?.trickId ?? 'custom',
+      source: 'FS-Jump3D',
+    });
+    return normalizeMocapClip(converted);
+  }
+
   if (!isRecord(raw)) {
     throw new MocapParseError('Mocap data nejsou platný JSON objekt.');
   }
@@ -182,8 +199,15 @@ export function parseMocapClip(raw: unknown): MocapClip {
   if (!trickId) throw new MocapParseError('Mocap klip postrádá pole „trickId“.');
 
   const source = raw['source'];
-  if (source !== 'FS-Jump3D' && source !== 'mock') {
-    throw new MocapParseError('Mocap klip má neznámý „source“ (očekáváno „FS-Jump3D“ nebo „mock“).');
+  if (
+    source !== 'FS-Jump3D' &&
+    source !== 'AthletePose3D' &&
+    source !== 'generated' &&
+    source !== 'mock'
+  ) {
+    throw new MocapParseError(
+      'Mocap klip má neznámý „source“ (očekáváno „FS-Jump3D“, „AthletePose3D“, „generated“ nebo „mock“).',
+    );
   }
 
   const fps = asFiniteNumber(raw['fps']);
@@ -226,17 +250,20 @@ export function parseMocapClip(raw: unknown): MocapClip {
  */
 export function normalizeMocapClip(clip: MocapClip): MocapClip {
   const frames: MotionFrame[] = clip.frames.map((frame) => {
+    const joints = {} as Record<JointName, JointCoordinate>;
     if (clip.coordinateSystem === 'z-up') {
-      const joints = {} as Record<JointName, JointCoordinate>;
       for (const jointName of ALL_JOINT_NAMES) {
         const { x, y, z, confidence } = frame.joints[jointName];
         const coordinate: JointCoordinate = { x, y: z, z: -y };
         if (confidence !== undefined) coordinate.confidence = confidence;
         joints[jointName] = coordinate;
       }
-      return { ...frame, joints };
+    } else {
+      for (const jointName of ALL_JOINT_NAMES) {
+        joints[jointName] = { ...frame.joints[jointName] };
+      }
     }
-    return frame;
+    return { ...frame, joints };
   });
 
   // Anchor the lowest foot coordinate of the whole clip to y = 0 (a grounded

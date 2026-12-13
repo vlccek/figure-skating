@@ -28,7 +28,7 @@ describe('normalizeForSearch', () => {
 describe('useFilterStore – filteredTricks', () => {
   it('returns all tricks when no filter is set', () => {
     const store = useFilterStore()
-    expect(store.filteredTricks).toHaveLength(29)
+    expect(store.filteredTricks).toHaveLength(41)
     expect(store.activeFilterCount).toBe(0)
   });
 
@@ -53,7 +53,7 @@ describe('useFilterStore – filteredTricks', () => {
   it('styles filter restricts to the selected styles', () => {
     const store = useFilterStore()
     store.setFilters({ styles: ['freestyle'] })
-    expect(store.filteredTricks).toHaveLength(6)
+    expect(store.filteredTricks).toHaveLength(18)
     expect(store.filteredTricks.every((t) => t.style === 'freestyle')).toBe(true)
   });
 
@@ -64,7 +64,7 @@ describe('useFilterStore – filteredTricks', () => {
     expect(store.filteredTricks.every((t) => t.level === 0)).toBe(true)
 
     store.setFilters({ levels: [0, 1] })
-    expect(store.filteredTricks).toHaveLength(15)
+    expect(store.filteredTricks).toHaveLength(17)
   });
 
   it('skateTypes: selecting hockey shows hockey AND both tricks, not figure-only', () => {
@@ -98,8 +98,15 @@ describe('useFilterStore – filteredTricks', () => {
     const store = useFilterStore()
     store.setFilters({ onlyWith3D: true })
     const ids = store.filteredTricks.map((t) => t.id)
-    expect(ids).toEqual(['salchow-jump'])
-    expect(tricks.find((t) => t.id === 'salchow-jump')?.mocapFile).toBeDefined()
+    expect(ids).toEqual([
+      'waltz-jump',
+      'salchow-jump',
+      'toe-loop-jump',
+      'loop-jump',
+      'flip-jump',
+      'axel-jump',
+    ])
+    expect(ids.every((id) => Boolean(tricks.find((t) => t.id === id)?.mocapFile))).toBe(true)
   });
 
   it('onlyUnlocked respects prerequisite completion', () => {
@@ -145,6 +152,6 @@ describe('useFilterStore – filteredTricks', () => {
       onlyUnlocked: false,
     })
     expect(store.activeFilterCount).toBe(0)
-    expect(store.filteredTricks).toHaveLength(29)
+    expect(store.filteredTricks).toHaveLength(41)
   });
 })

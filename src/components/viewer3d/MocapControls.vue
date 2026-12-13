@@ -33,7 +33,9 @@ const emit = defineEmits<{
 const SPEEDS = [0.25, 0.5, 1] as const
 
 const displayFrame = computed(() => Math.min(Math.round(props.currentFrame), Math.max(props.totalFrames - 1, 0)))
-const displayTime = computed(() => (displayFrame.value / props.fps).toFixed(2))
+const displayTime = computed(() =>
+  props.fps > 0 && Number.isFinite(props.fps) ? (displayFrame.value / props.fps).toFixed(2) : '0.00',
+)
 const scrubValue = computed(() => (props.totalFrames > 0 ? Math.min(props.currentFrame, props.totalFrames - 1) : 0))
 
 const keyEventChips = computed(() => {
@@ -53,8 +55,9 @@ const keyEventChips = computed(() => {
 })
 
 function scrubberPercent(frame: number | undefined): string | null {
-  if (frame === undefined || props.totalFrames <= 1) return null
-  return `${(frame / (props.totalFrames - 1)) * 100}%`
+  if (frame === undefined || !Number.isFinite(frame) || props.totalFrames <= 1) return null
+  const percent = Math.min(Math.max((frame / (props.totalFrames - 1)) * 100, 0), 100)
+  return `${percent}%`
 }
 
 const takeoffPercent = computed(() => scrubberPercent(props.keyEvents?.takeoffFrame))

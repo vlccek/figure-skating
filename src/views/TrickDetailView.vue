@@ -2,20 +2,21 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { FootworkViewer2D } from '@/components/footwork'
 import { TrickDetail } from '@/components/trick'
 import { JumpViewer3D } from '@/components/viewer3d'
 import { SmartVideoPlayer } from '@/components/video'
 import { getTrickById } from '@/data'
+import { getFootworkByTrickId } from '@/data/footwork'
 import { useProgressStore } from '@/stores'
 import { parseMocapClip } from '@/utils/mocapParser'
 
 import type { MocapClip, ProgressStatus } from '@/types'
 
 /**
- * Trick detail page: connects `TrickDetail` (slots `#video` and `#viewer3d`)
- * with the video player, the 3D viewer, the progress store and mocap
- * loading. Reacts to `route.params.id` changes (same component is reused
- * when navigating between a trick and its prerequisites).
+ * Trick detail page: connects `TrickDetail` (primary `#footwork` 2D viewer,
+ * secondary `#viewer3d` 3D model, optional `#video` player) with curriculum data,
+ * footwork animations, progress store and mocap loading.
  */
 const route = useRoute()
 const router = useRouter()
@@ -23,6 +24,7 @@ const progressStore = useProgressStore()
 
 const trickId = computed(() => String(route.params.id ?? ''))
 const trick = computed(() => getTrickById(trickId.value))
+const footworkAnimation = computed(() => getFootworkByTrickId(trickId.value) ?? null)
 const progress = computed(() => progressStore.getTrickProgress(trickId.value))
 const isUnlocked = computed(() => progressStore.isTrickUnlocked(trickId.value))
 const prerequisiteTricks = computed(() =>
@@ -32,11 +34,10 @@ const prerequisiteTricks = computed(() =>
       id,
       name: prerequisite?.name ?? id,
       status: progressStore.getTrickProgress(id).status as ProgressStatus,
-    };
+    }
   }),
 )
 
-// --- Network status (replaced by the shared composable in T11) -------------
 const isOnline = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
 function handleOnline(): void {
   isOnline.value = true
@@ -62,11 +63,20 @@ async function loadMocap(mocapFile: string | undefined, signal: AbortSignal): Pr
   mocapError.value = null
   mocapLoading.value = true
   try {
-    const response = await fetch(mocapFile, { signal })
+    const normalizedBase = import.meta.env.BASE_URL.endsWith('/')
+      ? import.meta.env.BASE_URL
+      : `${import.meta.env.BASE_URL}/`
+    const resolvedUrl = mocapFile.startsWith('/')
+      ? `${normalizedBase}${mocapFile.slice(1)}`
+      : `${normalizedBase}${mocapFile}`
+    const response = await fetch(resolvedUrl, { signal })
     if (!response.ok) {
       throw new Error(`Soubor 3D modelu vrátil chybu HTTP ${response.status}.`)
     }
-    const clip = parseMocapClip(await response.json())
+    const clip = parseMocapClip(await response.json(), {
+      id: trickId.value,
+      trickId: trickId.value,
+    })
     if (!signal.aborted) mocapClip.value = clip
   } catch (error) {
     if (signal.aborted) return
@@ -86,7 +96,6 @@ watch(
   { immediate: true },
 )
 
-// Scroll to the top when another trick is opened.
 watch(trickId, () => {
   window.scrollTo({ top: 0 })
 })
@@ -143,11 +152,14 @@ function goBack(): void {
     @select-trick="onSelectTrick"
     @back="goBack"
   >
-    <template #video>
-      <SmartVideoPlayer :segments="trick.videoSegments" :is-online="isOnline" />
+    <template #footwork>
+      <FootworkViewer2D :key="trick.id" :animation="footworkAnimation" />
     </template>
     <template #viewer3d>
       <JumpViewer3D :clip="mocapClip" :loading="mocapLoading" :error="mocapError" />
+    </template>
+    <template v-if="trick.videoSegments.length > 0" #video>
+      <SmartVideoPlayer :key="trick.id" :segments="trick.videoSegments" :is-online="isOnline" />
     </template>
   </TrickDetail>
 </template>

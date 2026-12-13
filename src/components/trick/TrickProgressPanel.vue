@@ -31,34 +31,52 @@ const savedVisible = ref(false)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let savedTimer: ReturnType<typeof setTimeout> | null = null
 
-// Keep the textarea in sync when the user switches to another trick.
-watch(
-  () => props.progress.trickId,
-  () => {
-    clearDebounce();
-    notes.value = props.progress.notes;
-    savedVisible.value = false;
-  },
-);
-
-watch(
-  () => props.progress.updatedAt,
-  () => {
-    if (!props.progress.updatedAt) return;
-    savedVisible.value = true;
-    if (savedTimer !== null) clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => {
-      savedVisible.value = false;
-    }, 2500);
-  },
-);
-
 function clearDebounce(): void {
   if (debounceTimer !== null) {
     clearTimeout(debounceTimer);
     debounceTimer = null;
   }
 }
+
+function clearSavedTimer(): void {
+  if (savedTimer !== null) {
+    clearTimeout(savedTimer);
+    savedTimer = null;
+  }
+}
+
+// Keep textarea & saved indicator in sync on trick switch vs same-trick save.
+watch(
+  [() => props.progress.trickId, () => props.progress.updatedAt],
+  ([newTrickId, newUpdatedAt], [oldTrickId, oldUpdatedAt]) => {
+    if (newTrickId !== oldTrickId) {
+      clearDebounce();
+      clearSavedTimer();
+      notes.value = props.progress.notes;
+      savedVisible.value = false;
+      return;
+    }
+    if (newUpdatedAt && newUpdatedAt !== oldUpdatedAt) {
+      savedVisible.value = true;
+      clearSavedTimer();
+      savedTimer = setTimeout(() => {
+        savedVisible.value = false;
+        savedTimer = null;
+      }, 2500);
+    }
+  },
+);
+
+// Sync external note overwrites (e.g. reset or backup import) into the textarea.
+watch(
+  () => props.progress.notes,
+  (newNotes) => {
+    if (newNotes !== notes.value) {
+      clearDebounce();
+      notes.value = newNotes;
+    }
+  },
+);
 
 function flushNotes(): void {
   clearDebounce();
@@ -77,7 +95,7 @@ function onBlur(): void {
 
 onUnmounted(() => {
   clearDebounce();
-  if (savedTimer !== null) clearTimeout(savedTimer);
+  clearSavedTimer();
 });
 </script>
 

@@ -3,8 +3,9 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { JointName, MocapClip, Trick } from '@/types';
+import type { JointName, MocapClip, SkateType, Trick, VideoSegmentType } from '@/types';
 
+import { getFootworkByTrickId } from '../footwork';
 import { getTrickById, tricks, tricksById } from '../index';
 
 const ALL_JOINT_NAMES: readonly JointName[] = [
@@ -17,15 +18,28 @@ const ALL_JOINT_NAMES: readonly JointName[] = [
 
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const VALID_SKATE_TYPES: readonly SkateType[] = ['figure', 'hockey', 'both'];
+const VALID_SEGMENT_TYPES: readonly VideoSegmentType[] = ['explanation', 'demo', 'slowmo', 'mistakes'];
+const VALID_PLAYBACK_RATES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5];
+const FOOT_JOINTS: readonly JointName[] = ['left_ankle', 'left_toe', 'right_ankle', 'right_toe'];
+const EXPECTED_3D_JUMPS: Record<string, string> = {
+  'waltz-jump': '/mocap/waltz-jump.json',
+  'salchow-jump': '/mocap/salchow.json',
+  'toe-loop-jump': '/mocap/toe-loop.json',
+  'loop-jump': '/mocap/loop.json',
+  'flip-jump': '/mocap/flip.json',
+  'axel-jump': '/mocap/axel.json',
+};
 
-function loadMocapMock(): MocapClip {
-  const path = resolve(process.cwd(), 'public/mocap/salchow-mock.json');
+function loadMocapFile(mocapPath: string): MocapClip {
+  const relative = mocapPath.replace(/^\//, '');
+  const path = resolve(process.cwd(), 'public', relative);
   return JSON.parse(readFileSync(path, 'utf-8')) as MocapClip;
 }
 
-describe('curriculum data integrity (tricks.json)', () => {
-  it('contains exactly 29 tricks', () => {
-    expect(tricks).toHaveLength(29);
+describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
+  it('contains 41 tricks total (29 core + 12 FSIKS)', () => {
+    expect(tricks).toHaveLength(41);
   });
 
   it('has unique trick ids matching the kebab-case pattern', () => {
@@ -36,20 +50,31 @@ describe('curriculum data integrity (tricks.json)', () => {
     }
   });
 
-  it('covers all levels 0..3 with the documented counts', () => {
+  it('covers all levels 0..3 with expected counts (7/10/13/11)', () => {
     const counts = new Map<number, number>();
     for (const trick of tricks) {
       counts.set(trick.level, (counts.get(trick.level) ?? 0) + 1);
     }
     expect(counts.get(0)).toBe(7);
-    expect(counts.get(1)).toBe(8);
-    expect(counts.get(2)).toBe(8);
-    expect(counts.get(3)).toBe(6);
+    expect(counts.get(1)).toBe(10);
+    expect(counts.get(2)).toBe(13);
+    expect(counts.get(3)).toBe(11);
   });
 
-  it('covers all styles basics, figure and freestyle', () => {
-    const styles = new Set(tricks.map((t: Trick) => t.style));
-    expect([...styles].sort()).toEqual(['basics', 'figure', 'freestyle']);
+  it('covers all styles basics (12), figure (11) and freestyle (18)', () => {
+    const counts = new Map<string, number>();
+    for (const trick of tricks) {
+      counts.set(trick.style, (counts.get(trick.style) ?? 0) + 1);
+    }
+    expect(counts.get('basics')).toBe(12);
+    expect(counts.get('figure')).toBe(11);
+    expect(counts.get('freestyle')).toBe(18);
+  });
+
+  it('uses valid skateType enums for every trick', () => {
+    for (const trick of tricks) {
+      expect(VALID_SKATE_TYPES).toContain(trick.skateType);
+    }
   });
 
   it('has non-empty Czech content for every trick', () => {
@@ -72,14 +97,13 @@ describe('curriculum data integrity (tricks.json)', () => {
   it('only references existing prerequisites and forms an acyclic graph (DAG)', () => {
     const byId = new Set(tricks.map((t: Trick) => t.id));
 
-    // Every prerequisite must exist.
     for (const trick of tricks) {
+      expect(new Set(trick.prerequisites).size).toBe(trick.prerequisites.length);
       for (const prerequisiteId of trick.prerequisites) {
         expect(byId.has(prerequisiteId), `unknown prerequisite ${prerequisiteId}`).toBe(true);
       }
     }
 
-    // DFS cycle detection over the prerequisite graph.
     const WHITE = 0;
     const GRAY = 1;
     const BLACK = 2;
@@ -88,7 +112,7 @@ describe('curriculum data integrity (tricks.json)', () => {
 
     const visit = (id: string): boolean => {
       const current = color.get(id);
-      if (current === GRAY) return true; // back edge => cycle
+      if (current === GRAY) return true;
       if (current === BLACK) return false;
       color.set(id, GRAY);
       const trick = tricksById[id];
@@ -104,14 +128,22 @@ describe('curriculum data integrity (tricks.json)', () => {
     }
   });
 
-  it('has valid video segments for every trick', () => {
+  it('removes irrelevant placeholder videos (videoSegments empty by default, or valid if present)', () => {
+    const seenSegmentIds = new Set<string>();
     for (const trick of tricks) {
-      expect(trick.videoSegments.length).toBeGreaterThanOrEqual(1);
+      expect(Array.isArray(trick.videoSegments)).toBe(true);
+      expect(trick.videoSegments).toHaveLength(0);
       for (const segment of trick.videoSegments) {
         expect(segment.id.length).toBeGreaterThan(0);
+        expect(seenSegmentIds.has(segment.id), `duplicate segment id ${segment.id}`).toBe(false);
+        seenSegmentIds.add(segment.id);
         expect(segment.youtubeId).toMatch(YOUTUBE_ID_PATTERN);
         expect(segment.title.length).toBeGreaterThan(1);
         expect(segment.label.length).toBeGreaterThan(1);
+        expect(VALID_SEGMENT_TYPES).toContain(segment.type);
+        if (segment.defaultPlaybackRate !== undefined) {
+          expect(VALID_PLAYBACK_RATES).toContain(segment.defaultPlaybackRate);
+        }
         expect(segment.startSec).toBeGreaterThanOrEqual(0);
         expect(segment.endSec).toBeGreaterThan(0);
         expect(segment.startSec).toBeLessThan(segment.endSec);
@@ -119,10 +151,19 @@ describe('curriculum data integrity (tricks.json)', () => {
     }
   });
 
-  it('attaches a mocap file exclusively to salchow-jump', () => {
+  it('provides a 2D footwork animation for every single one of the 41 tricks', () => {
     for (const trick of tricks) {
-      if (trick.id === 'salchow-jump') {
-        expect(trick.mocapFile).toBe('/mocap/salchow-mock.json');
+      const footwork = getFootworkByTrickId(trick.id);
+      expect(footwork, `missing 2D footwork animation for ${trick.id}`).toBeDefined();
+      expect(footwork?.trickId).toBe(trick.id);
+    }
+  });
+
+  it('attaches 3D mocap files to the 6 jumps', () => {
+    for (const trick of tricks) {
+      const expected = EXPECTED_3D_JUMPS[trick.id];
+      if (expected) {
+        expect(trick.mocapFile).toBe(expected);
       } else {
         expect(trick.mocapFile).toBeUndefined();
       }
@@ -130,55 +171,86 @@ describe('curriculum data integrity (tricks.json)', () => {
   });
 });
 
-describe('public/mocap/salchow-mock.json', () => {
-  const clip = loadMocapMock();
+describe('public/mocap/*.json for all 6 jumps', () => {
+  for (const [trickId, mocapPath] of Object.entries(EXPECTED_3D_JUMPS)) {
+    describe(mocapPath, () => {
+      const clip = loadMocapFile(mocapPath);
 
-  it('matches the MocapClip header contract', () => {
-    expect(clip.id).toBe('salchow-mock');
-    expect(clip.trickId).toBe('salchow-jump');
-    expect(clip.source).toBe('mock');
-    expect(clip.fps).toBe(60);
-    expect(clip.coordinateSystem).toBe('y-up');
-  });
+      it('matches the MocapClip header contract and trickId', () => {
+        expect(clip.trickId).toBe(trickId);
+        expect(['FS-Jump3D', 'AthletePose3D', 'generated', 'mock']).toContain(clip.source);
+        expect(clip.fps).toBe(60);
+        expect(clip.coordinateSystem).toBe('y-up');
+        expect(clip.frames.length).toBeGreaterThanOrEqual(60);
+      });
 
-  it('contains at least 60 frames', () => {
-    expect(clip.frames.length).toBeGreaterThanOrEqual(60);
-  });
+      it('bones and frames contain valid joints, upright anatomy, and bounded trajectory', () => {
+        expect(clip.bones.length).toBeGreaterThanOrEqual(17);
+        for (const [parent, child] of clip.bones) {
+          expect(ALL_JOINT_NAMES).toContain(parent);
+          expect(ALL_JOINT_NAMES).toContain(child);
+          expect(parent).not.toBe(child);
+        }
 
-  it('bones reference valid joint names only', () => {
-    expect(clip.bones.length).toBeGreaterThanOrEqual(17);
-    for (const [parent, child] of clip.bones) {
-      expect(ALL_JOINT_NAMES).toContain(parent);
-      expect(ALL_JOINT_NAMES).toContain(child);
-      expect(parent).not.toBe(child);
-    }
-  });
+        for (let i = 0; i < clip.frames.length; i += 1) {
+          const frame = clip.frames[i];
+          expect(frame).toBeDefined();
+          if (!frame) continue;
+          expect(frame.frameIndex).toBe(i);
+          expect(Object.keys(frame.joints).sort()).toEqual([...ALL_JOINT_NAMES].sort());
+          expect(frame.joints.pelvis.y).toBeLessThan(frame.joints.spine.y);
+          expect(frame.joints.spine.y).toBeLessThan(frame.joints.head.y);
 
-  it('every frame contains all 18 joints with finite coordinates', () => {
-    for (const frame of clip.frames) {
-      expect(Object.keys(frame.joints).sort()).toEqual([...ALL_JOINT_NAMES].sort());
-      for (const name of ALL_JOINT_NAMES) {
-        const joint = frame.joints[name];
-        expect(joint).toBeDefined();
-        expect(Number.isFinite(joint?.x)).toBe(true);
-        expect(Number.isFinite(joint?.y)).toBe(true);
-        expect(Number.isFinite(joint?.z)).toBe(true);
-      }
-    }
-  });
+          for (const name of ALL_JOINT_NAMES) {
+            const joint = frame.joints[name];
+            expect(Number.isFinite(joint.x)).toBe(true);
+            expect(Number.isFinite(joint.y)).toBe(true);
+            expect(Number.isFinite(joint.z)).toBe(true);
+            expect(Math.abs(joint.x)).toBeLessThanOrEqual(5);
+            expect(Math.abs(joint.z)).toBeLessThanOrEqual(5);
+          }
 
-  it('declares the documented key events', () => {
-    expect(clip.keyEvents).toEqual({
-      takeoffFrame: 25,
-      apexFrame: 45,
-      landingFrame: 65,
+          if (i > 0) {
+            const prev = clip.frames[i - 1];
+            if (prev) {
+              const step = Math.hypot(
+                frame.joints.pelvis.x - prev.joints.pelvis.x,
+                frame.joints.pelvis.y - prev.joints.pelvis.y,
+                frame.joints.pelvis.z - prev.joints.pelvis.z,
+              );
+              expect(step).toBeLessThan(0.3);
+            }
+          }
+        }
+      });
+
+      it('declares ordered keyEvents and keeps feet near ice on approach/landing', () => {
+        const takeoff = clip.keyEvents?.takeoffFrame;
+        const apex = clip.keyEvents?.apexFrame;
+        const landing = clip.keyEvents?.landingFrame;
+        expect(takeoff).toBeDefined();
+        expect(apex).toBeDefined();
+        expect(landing).toBeDefined();
+        if (takeoff === undefined || apex === undefined || landing === undefined) return;
+        expect(takeoff).toBeLessThan(apex);
+        expect(apex).toBeLessThan(landing);
+
+        for (const frame of clip.frames) {
+          if (frame.frameIndex <= takeoff || frame.frameIndex >= landing) {
+            const minFootY = Math.min(...FOOT_JOINTS.map((name) => frame.joints[name].y));
+            expect(minFootY).toBeGreaterThanOrEqual(-0.02);
+            expect(minFootY).toBeLessThanOrEqual(0.05);
+          }
+        }
+      });
     });
-  });
+  }
 });
 
 describe('data module helpers', () => {
-  it('getTrickById resolves known ids and returns undefined otherwise', () => {
+  it('getTrickById resolves core and FSIKS ids and returns undefined otherwise', () => {
     expect(getTrickById('salchow-jump')?.name).toBe('Salchow');
+    expect(getTrickById('cantilever')?.name).toBe('Cantilever');
     expect(getTrickById('nope-not-real')).toBeUndefined();
   });
 

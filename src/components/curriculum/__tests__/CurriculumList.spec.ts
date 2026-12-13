@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import CurriculumList from '../CurriculumList.vue'
+import ProgressSummaryBar from '../ProgressSummaryBar.vue'
 import TrickCard from '../TrickCard.vue'
 
 import type { Trick, TrickProgress } from '@/types'
@@ -124,5 +125,70 @@ describe('TrickCard', () => {
     const wrapper = mount(TrickCard, { props: { trick: trick(), isUnlocked: true } });
     await wrapper.trigger('click');
     expect(wrapper.emitted('select')).toEqual([['basic-stance-fall']]);
+  });
+
+  it('uses valid phrasing elements inside the button and keeps sr-only lock label', () => {
+    const locked = mount(TrickCard, { props: { trick: trick(), isUnlocked: false } });
+    const button = locked.find('button');
+    expect(button.attributes('aria-label')).toBeUndefined();
+    expect(button.findAll('h3, p, div')).toHaveLength(0);
+    expect(button.find('.sr-only').text()).toContain('(uzamčeno)');
+
+    const unlocked = mount(TrickCard, { props: { trick: trick(), isUnlocked: true } });
+    expect(unlocked.find('.sr-only').exists()).toBe(false);
+  });
+});
+
+describe('ProgressSummaryBar', () => {
+  it('renders overall completion, counts and progressbar attributes', () => {
+    const wrapper = mount(ProgressSummaryBar, {
+      props: {
+        totalTricks: 29,
+        masteredCount: 4,
+        landedCount: 6,
+        learningCount: 5,
+        overallPercent: 34,
+      },
+    });
+    expect(wrapper.text()).toContain('10 / 29 prvků (34 %)');
+    expect(wrapper.text()).toContain('5 učím se');
+    expect(wrapper.text()).toContain('6 skočeno / zvládnuto');
+    expect(wrapper.text()).toContain('4 ovládám');
+
+    const progressbar = wrapper.find('[role="progressbar"]');
+    expect(progressbar.attributes('aria-valuenow')).toBe('34');
+    expect(progressbar.find('div').attributes('style')).toContain('width: 34%');
+  });
+
+  it('clamps progress bar width between 0% and 100%', () => {
+    const over = mount(ProgressSummaryBar, {
+      props: { totalTricks: 10, masteredCount: 10, landedCount: 0, learningCount: 0, overallPercent: 140 },
+    });
+    expect(over.find('[role="progressbar"] div').attributes('style')).toContain('width: 100%');
+
+    const under = mount(ProgressSummaryBar, {
+      props: { totalTricks: 10, masteredCount: 0, landedCount: 0, learningCount: 0, overallPercent: -15 },
+    });
+    expect(under.find('[role="progressbar"] div').attributes('style')).toContain('width: 0%');
+  });
+
+  it('renders optional per-level breakdown when provided', () => {
+    const wrapper = mount(ProgressSummaryBar, {
+      props: {
+        totalTricks: 10,
+        masteredCount: 2,
+        landedCount: 1,
+        learningCount: 1,
+        overallPercent: 30,
+        levelBreakdown: [
+          { level: 0, total: 5, completed: 3, percent: 60 },
+          { level: 1, total: 5, completed: 0, percent: 0 },
+        ],
+      },
+    });
+    expect(wrapper.text()).toContain('Úroveň 0');
+    expect(wrapper.text()).toContain('3 / 5');
+    expect(wrapper.text()).toContain('Úroveň 1');
+    expect(wrapper.text()).toContain('0 / 5');
   });
 });

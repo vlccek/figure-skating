@@ -119,7 +119,12 @@ describe('parseMocapClip', () => {
     const joints = broken['joints'] as Record<string, unknown>;
     delete joints['head'];
     raw['frames'] = [broken];
-    expect(() => parseMocapClip(raw)).toThrow('„head“');
+    expect(() => parseMocapClip(raw)).toThrow('kloub „head“');
+
+    const nonObjectJoint = JSON.parse(JSON.stringify(firstFrame)) as Record<string, unknown>;
+    (nonObjectJoint['joints'] as Record<string, unknown>)['pelvis'] = 'bad';
+    raw['frames'] = [nonObjectJoint];
+    expect(() => parseMocapClip(raw)).toThrow('Kloub „pelvis“');
 
     const nanFrame = JSON.parse(JSON.stringify(firstFrame)) as Record<string, unknown>;
     const nanJoints = nanFrame['joints'] as Record<string, Record<string, unknown>>;
@@ -127,18 +132,74 @@ describe('parseMocapClip', () => {
     if (!pelvisJoint) throw new Error('expected pelvis joint in the mock');
     pelvisJoint['x'] = 'NaN';
     raw['frames'] = [nanFrame];
-    expect(() => parseMocapClip(raw)).toThrow('„pelvis“');
+    expect(() => parseMocapClip(raw)).toThrow('Kloub „pelvis“');
 
     const literalNan = JSON.parse(
       '{"id":"x","trickId":"y","source":"mock","fps":60,"coordinateSystem":"y-up","frames":[{"frameIndex":0,"timestampSec":0,"joints":{"pelvis":{"x":0,"y":null,"z":0}}}]}',
     );
-    expect(() => parseMocapClip(literalNan)).toThrow('„pelvis“');
+    expect(() => parseMocapClip(literalNan)).toThrow('Kloub „pelvis“');
   });
 
-  it('throws when keyEvents reference out-of-range frames', () => {
+  it('throws when keyEvents reference out-of-range frames or invalid non-numeric values', () => {
     const raw = readMockClip() as unknown as Record<string, unknown>;
     raw['keyEvents'] = { takeoffFrame: 999_999 };
     expect(() => parseMocapClip(raw)).toThrow('mimo rozsah');
+
+    raw['keyEvents'] = { apexFrame: -1 };
+    expect(() => parseMocapClip(raw)).toThrow('mimo rozsah');
+
+    raw['keyEvents'] = { takeoffFrame: '25' };
+    expect(() => parseMocapClip(raw)).toThrow('celé číslo');
+
+    raw['keyEvents'] = { landingFrame: null };
+    expect(() => parseMocapClip(raw)).toThrow('celé číslo');
+
+    raw['keyEvents'] = { apexFrame: 12.5 };
+    expect(() => parseMocapClip(raw)).toThrow('celé číslo');
+
+    raw['keyEvents'] = { takeoffFrame: 25, apexFrame: undefined };
+    expect(parseMocapClip(raw).keyEvents).toEqual({ takeoffFrame: 25 });
+  });
+
+  it('accepts AthletePose3D and generated sources and auto-converts raw Human3.6M payloads', () => {
+    const generated = readMockClip();
+    generated.source = 'generated';
+    expect(parseMocapClip(generated).source).toBe('generated');
+
+    const ap3d = readMockClip();
+    ap3d.source = 'AthletePose3D';
+    expect(parseMocapClip(ap3d).source).toBe('AthletePose3D');
+
+    // Minimal 3-frame raw H36M [frame][17][3] in millimeters (z-up)
+    const makePose = (zOffset: number) => [
+      [0, 0, 950 + zOffset], // Hip
+      [120, 0, 920 + zOffset], // RHip
+      [130, 50, 500 + zOffset], // RKnee
+      [140, 0, 60 + zOffset], // RAnkle
+      [-120, 0, 920 + zOffset], // LHip
+      [-130, 50, 500 + zOffset], // LKnee
+      [-140, 0, 60 + zOffset], // LAnkle
+      [0, 0, 1100 + zOffset], // Spine
+      [0, 0, 1300 + zOffset], // Thorax
+      [0, 0, 1450 + zOffset], // Neck
+      [0, 0, 1650 + zOffset], // Head
+      [-200, 0, 1400 + zOffset], // LShoulder
+      [-300, 0, 1150 + zOffset], // LElbow
+      [-350, 0, 950 + zOffset], // LWrist
+      [200, 0, 1400 + zOffset], // RShoulder
+      [300, 0, 1150 + zOffset], // RElbow
+      [350, 0, 950 + zOffset], // RWrist
+    ];
+    const clip = parseMocapClip([makePose(0), makePose(350), makePose(0)], {
+      id: 'uploaded-h36m',
+      trickId: 'axel-jump',
+    });
+    expect(clip.id).toBe('uploaded-h36m');
+    expect(clip.trickId).toBe('axel-jump');
+    expect(clip.source).toBe('FS-Jump3D');
+    expect(clip.coordinateSystem).toBe('y-up');
+    expect(clip.frames).toHaveLength(3);
+    expect(clip.keyEvents?.apexFrame).toBe(1);
   });
 });
 
@@ -166,6 +227,24 @@ describe('normalizeMocapClip', () => {
     const indices = clip.frames.map((f) => f.frameIndex);
     expect(indices).toEqual([...indices].sort((a, b) => a - b));
     expect(indices[0]).toBe(0);
+  });
+
+  it('clones frames and joints for y-up clips without mutating the caller input', () => {
+    const original = readMockClip();
+    const originalPelvisY = original.frames[0]?.joints.pelvis.y;
+    const originalLeftAnkleY = original.frames[0]?.joints.left_ankle.y;
+    const normalized = normalizeMocapClip(original);
+
+    expect(normalized.frames[0]).not.toBe(original.frames[0]);
+    expect(normalized.frames[0]?.joints).not.toBe(original.frames[0]?.joints);
+    expect(normalized.frames[0]?.joints.pelvis).not.toBe(original.frames[0]?.joints.pelvis);
+    expect(original.frames[0]?.joints.pelvis.y).toBe(originalPelvisY);
+    expect(original.frames[0]?.joints.left_ankle.y).toBe(originalLeftAnkleY);
+
+    // Even when minFootY is already 0, mutating normalized output does not affect input.
+    const normalizedAgain = normalizeMocapClip(normalized);
+    expect(normalizedAgain.frames[0]).not.toBe(normalized.frames[0]);
+    expect(normalizedAgain.frames[0]?.joints).not.toBe(normalized.frames[0]?.joints);
   });
 });
 

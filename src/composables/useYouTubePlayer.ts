@@ -1,4 +1,4 @@
-import { onUnmounted, readonly, ref } from 'vue'
+import { onUnmounted, readonly, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
 import type { VideoSegment } from '@/types'
@@ -18,6 +18,9 @@ interface YTPlayer {
 }
 
 interface YTNamespace {
+  PlayerState?: {
+    PLAYING?: number
+  }
   Player: new (
     element: HTMLElement | string,
     config: {
@@ -26,8 +29,9 @@ interface YTNamespace {
       playerVars?: Record<string, unknown>
       events?: {
         onReady?: (event: { target: YTPlayer }) => void
+        onStateChange?: (event: { target: YTPlayer; data: number }) => void
         onError?: (event: { data: number }) => void
-      },
+      }
     },
   ) => YTPlayer
 }
@@ -40,6 +44,7 @@ declare global {
 }
 
 const IFRAME_API_URL = 'https://www.youtube.com/iframe_api'
+const PENDING_SEEK_GRACE_MS = 250
 
 let apiLoaderPromise: Promise<void> | null = null
 
@@ -62,10 +67,15 @@ export function loadYouTubeIframeApi(): Promise<void> {
       document.head.appendChild(script)
     }
     window.onYouTubeIframeAPIReady = () => resolve()
-    script.addEventListener('error', () => {
-      apiLoaderPromise = null
-      reject(new Error('YouTube IFrame API se nepodařilo načíst.'))
-    })
+    script.addEventListener(
+      'error',
+      () => {
+        apiLoaderPromise = null
+        script.remove()
+        reject(new Error('YouTube IFrame API se nepodařilo načíst.'))
+      },
+      { once: true },
+    )
   })
   return apiLoaderPromise
 }
@@ -80,8 +90,8 @@ const YOUTUBE_ERROR_MESSAGES: Record<number, string> = {
   2: 'Video obsahuje neplatný identifikátor.',
   5: 'Přehrávač HTML5 tento obsah nepodporuje.',
   100: 'Video neexistuje nebo bylo smazáno.',
-  101: 'Autor videa nepovoluje přehrávání v vloženém přehrávači.',
-  150: 'Autor videa nepovoluje přehrávání v vloženém přehrávači.',
+  101: 'Autor videa nepovoluje přehrávání ve vloženém přehrávači.',
+  150: 'Autor videa nepovoluje přehrávání ve vloženém přehrávači.',
 }
 
 export interface UseYouTubePlayerOptions {
@@ -100,14 +110,18 @@ export interface UseYouTubePlayerOptions {
 }
 
 export interface UseYouTubePlayerReturn {
-  /** Resolves when the player is ready; `null` while initializing. */
+  /** Whether the underlying YT.Player has finished initializing (`onReady` fired). */
   ready: Readonly<Ref<boolean>>
+  /** Human-readable Czech error message when loading or playback fails, or `null`. */
+  error: Readonly<Ref<string | null>>
   /** Creates (or re-creates) the player for the current segment. */
   initialize: () => Promise<void>
   /** Switches to another segment without playing unrelated intros. */
   playSegment: (segment: VideoSegment) => void
   /** Seeks back to the start of the active segment. */
   restartSegment: () => void
+  /** Updates A-B loop state and resumes playback watch if needed. */
+  setLoop: (enabled: boolean) => void
   /** Starts a 100 ms supervision interval for the A-B loop / end guard. */
   startPlaybackWatch: () => void
   /** Stops the supervision interval. */
@@ -127,14 +141,24 @@ export interface UseYouTubePlayerReturn {
  */
 export function useYouTubePlayer(options: UseYouTubePlayerOptions): UseYouTubePlayerReturn {
   const ready = ref(false)
+  const error = ref<string | null>(null)
   let player: YTPlayer | null = null
   let watchInterval: ReturnType<typeof setInterval> | null = null
   /** Video id currently loaded in the player (may differ from `segment.value` mid-update). */
   let currentVideoId: string | null = null
+  /** Monotonic token invalidating stale async initializations or late player callbacks. */
+  let initToken = 0
+  /** Timestamp until which stale `getCurrentTime() >= endSec` values after a seek are ignored. */
+  let pendingSeekUntil = 0
 
   const { container, segment, loopEnabled, playbackRate, onSegmentEnd, onError } = options
 
+  function markPendingSeek(): void {
+    pendingSeekUntil = Date.now() + PENDING_SEEK_GRACE_MS
+  }
+
   function reportError(message: string): void {
+    error.value = message
     onError?.(message)
   }
 
@@ -145,41 +169,74 @@ export function useYouTubePlayer(options: UseYouTubePlayerOptions): UseYouTubePl
   async function initialize(): Promise<void> {
     if (!container.value) return
     destroy()
+    const token = ++initToken
     try {
       await loadYouTubeIframeApi()
-    } catch (error) {
-      reportError(error instanceof Error ? error.message : 'YouTube IFrame API se nepodařilo načíst.')
+    } catch (err) {
+      if (token !== initToken) return
+      reportError(err instanceof Error ? err.message : 'YouTube IFrame API se nepodařilo načíst.')
       return
     }
+    if (token !== initToken) return
     const YT = window.YT
     if (!YT?.Player || !container.value) return
-    const current = segment.value
-    currentVideoId = current.youtubeId
-    player = new YT.Player(container.value, {
-      videoId: current.youtubeId,
+
+    // Real YT.Player replaces its target DOM element with an <iframe>; mount on a disposable child.
+    container.value.replaceChildren()
+    const mountTarget = document.createElement('div')
+    mountTarget.className = 'h-full w-full'
+    container.value.appendChild(mountTarget)
+
+    const initialSegment = segment.value
+    let loadedVideoId = initialSegment.youtubeId
+    currentVideoId = loadedVideoId
+
+    player = new YT.Player(mountTarget, {
+      videoId: loadedVideoId,
       playerVars: {
-        start: Math.floor(current.startSec),
+        start: Math.floor(initialSegment.startSec),
         rel: 0,
         modestbranding: 1,
         playsinline: 1,
       },
       events: {
         onReady: (event) => {
-          // Exact seek supports fractional start seconds.
-          event.target.seekTo(current.startSec, true)
+          if (token !== initToken) return
+          const active = segment.value
+          markPendingSeek()
+          if (active.youtubeId !== loadedVideoId) {
+            event.target.loadVideoById({ videoId: active.youtubeId, startSeconds: active.startSec })
+            loadedVideoId = active.youtubeId
+          } else {
+            // Exact seek supports fractional start seconds.
+            event.target.seekTo(active.startSec, true)
+          }
+          currentVideoId = active.youtubeId
           event.target.setPlaybackRate(playbackRate.value)
           event.target.playVideo()
           ready.value = true
           startPlaybackWatch()
         },
-        onError: (event) => handlePlayerError(event.data),
+        onStateChange: (event) => {
+          if (token !== initToken) return
+          const playingState = window.YT?.PlayerState?.PLAYING ?? 1
+          if (event.data === playingState) {
+            event.target.setPlaybackRate(playbackRate.value)
+          }
+        },
+        onError: (event) => {
+          if (token !== initToken) return
+          handlePlayerError(event.data)
+        },
       },
     })
   }
 
   function playSegment(next: VideoSegment): void {
     segment.value = next
-    if (!player) return
+    error.value = null
+    if (!player || !ready.value) return
+    markPendingSeek()
     if (next.youtubeId === currentVideoId) {
       player.seekTo(next.startSec, true)
       player.setPlaybackRate(playbackRate.value)
@@ -195,21 +252,53 @@ export function useYouTubePlayer(options: UseYouTubePlayerOptions): UseYouTubePl
   }
 
   function restartSegment(): void {
-    player?.seekTo(segment.value.startSec, true)
-    player?.playVideo()
+    if (!player || !ready.value) return
+    error.value = null
+    markPendingSeek()
+    player.seekTo(segment.value.startSec, true)
+    player.playVideo()
     startPlaybackWatch()
   }
 
+  function resumeLoopWatchIfNeeded(): void {
+    if (!player || !ready.value || !loopEnabled.value) return
+    if (watchInterval !== null) return
+    if (Date.now() >= pendingSeekUntil && player.getCurrentTime() >= segment.value.endSec) {
+      restartSegment()
+      return
+    }
+    startPlaybackWatch()
+  }
+
+  function setLoop(enabled: boolean): void {
+    loopEnabled.value = enabled
+    if (enabled) {
+      resumeLoopWatchIfNeeded()
+    }
+  }
+
+  watch(loopEnabled, (enabled) => {
+    if (enabled) {
+      resumeLoopWatchIfNeeded()
+    }
+  })
+
   /** Applies the current playback rate to a live player. */
   function applyPlaybackRate(): void {
-    player?.setPlaybackRate(playbackRate.value)
+    if (!player || !ready.value) return
+    player.setPlaybackRate(playbackRate.value)
   }
 
   function checkPlaybackTime(): void {
-    if (!player) return
+    if (!player || !ready.value) return
     const current = segment.value
-    if (player.getCurrentTime() < current.endSec) return
+    if (player.getCurrentTime() < current.endSec) {
+      pendingSeekUntil = 0
+      return
+    }
+    if (Date.now() < pendingSeekUntil) return
     if (loopEnabled.value) {
+      markPendingSeek()
       player.seekTo(current.startSec, true)
       player.playVideo()
       return
@@ -232,6 +321,8 @@ export function useYouTubePlayer(options: UseYouTubePlayerOptions): UseYouTubePl
   }
 
   function destroy(): void {
+    initToken += 1
+    pendingSeekUntil = 0
     stopPlaybackWatch()
     if (player) {
       try {
@@ -241,17 +332,23 @@ export function useYouTubePlayer(options: UseYouTubePlayerOptions): UseYouTubePl
       }
       player = null
     }
+    if (container.value) {
+      container.value.replaceChildren()
+    }
     currentVideoId = null
     ready.value = false
+    error.value = null
   }
 
   onUnmounted(destroy)
 
   return {
     ready: readonly(ready),
+    error: readonly(error),
     initialize,
     playSegment,
     restartSegment,
+    setLoop,
     startPlaybackWatch,
     stopPlaybackWatch,
     applyPlaybackRate,

@@ -71,7 +71,7 @@ export const useFilterStore = defineStore('filters', {
           const status = progressStore.getTrickProgress(trick.id).status;
           if (!filters.statuses.includes(status)) return false;
         }
-        if (filters.onlyWith3D && trick.mocapFile === undefined) return false;
+        if (filters.onlyWith3D && !trick.mocapFile) return false;
         if (filters.onlyUnlocked && !progressStore.isTrickUnlocked(trick.id)) return false;
         return true;
       });

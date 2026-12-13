@@ -7,6 +7,7 @@ import { templateCompilerOptions } from '@tresjs/core'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: process.env.VITE_BASE_PATH ?? '/',
   plugins: [
     vue({
       // Required by TresJS so custom <Tres*> elements are not treated as unknown components.
@@ -16,7 +17,6 @@ export default defineConfig({
       // Never force an update in the middle of a training session; the user
       // decides via `PwaUpdatePrompt.vue`.
       registerType: 'prompt',
-      includeAssets: ['icons/*.svg'],
       manifest: {
         name: 'Kraso & Freestyle – Tréninkový průvodce',
         short_name: 'KrasoTrénink',
@@ -29,7 +29,7 @@ export default defineConfig({
         background_color: '#f8fafc',
         icons: [
           {
-            src: '/icons/icon.svg',
+            src: 'icons/icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any maskable',

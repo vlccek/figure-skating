@@ -28,7 +28,12 @@ class FakePlayer {
 
   config: {
     videoId: string
-    playerVars?: Record<string, unknown>,
+    playerVars?: Record<string, unknown>
+    events?: {
+      onReady?: (event: { target: FakePlayer }) => void
+      onStateChange?: (event: { target: FakePlayer; data: number }) => void
+      onError?: (event: { data: number }) => void
+    }
   }
 
   record(method: string, args: unknown[]): void {
@@ -175,5 +180,134 @@ describe('SmartVideoPlayer', () => {
     wrapper.unmount()
     wrapper = null
     expect(player?.methodCalls('destroy').length).toBe(1)
+  });
+
+  it('handles offline -> online -> offline -> online transitions cleanly', async () => {
+    wrapper = mount(SmartVideoPlayer, {
+      props: { segments: SEGMENTS, isOnline: false },
+    })
+    await wrapper.vm.$nextTick()
+    expect(FakePlayer.instances).toHaveLength(0)
+
+    await wrapper.setProps({ isOnline: true })
+    await vi.waitFor(() => {
+      expect(FakePlayer.instances).toHaveLength(1)
+    })
+    const firstPlayer = FakePlayer.instances[0]
+    expect(firstPlayer?.config.videoId).toBe('AAAAAAAAAAA')
+
+    await wrapper.setProps({ isOnline: false })
+    expect(firstPlayer?.methodCalls('destroy').length).toBe(1)
+    expect(wrapper.text()).toContain('video není dostupné')
+
+    await wrapper.setProps({ isOnline: true })
+    await vi.waitFor(() => {
+      expect(FakePlayer.instances).toHaveLength(2)
+    })
+    expect(FakePlayer.instances[1]?.config.videoId).toBe('AAAAAAAAAAA')
+  });
+
+  it('resets active segment, loop, and playbackRate when segments or initialSegmentId change', async () => {
+    wrapper = mount(SmartVideoPlayer, { props: { segments: SEGMENTS } })
+    await flushAsync()
+
+    const otherSegments: VideoSegment[] = [
+      {
+        id: 'axel-slowmo',
+        youtubeId: 'CCCCCCCCCCC',
+        title: 'Zpomalený Axel',
+        label: 'Zpomalená ukázka',
+        startSec: 10,
+        endSec: 25,
+        type: 'slowmo',
+        defaultPlaybackRate: 0.5,
+      },
+      {
+        id: 'axel-demo',
+        youtubeId: 'DDDDDDDDDDD',
+        title: 'Ukázka Axel',
+        label: 'Ukázka v plné rychlosti',
+        startSec: 5,
+        endSec: 20,
+        type: 'demo',
+      },
+    ]
+
+    await wrapper.setProps({ segments: otherSegments })
+    await wrapper.vm.$nextTick()
+
+    const player = FakePlayer.instances[0]
+    expect(player?.methodCalls('loadVideoById').at(-1)).toEqual([
+      { videoId: 'CCCCCCCCCCC', startSeconds: 10 },
+    ])
+    expect(player?.methodCalls('setPlaybackRate').at(-1)).toEqual([0.5])
+
+    const loopButton = wrapper.findAll('button').find((b) => b.text().includes('A-B smyčka'))
+    expect(loopButton?.attributes('aria-pressed')).toBe('true')
+    const rateHalfButton = wrapper.findAll('button').find((b) => b.text().trim() === '0.5×')
+    expect(rateHalfButton?.attributes('aria-pressed')).toBe('true')
+
+    // Changing initialSegmentId switches to the demo chapter and resets loop & rate.
+    await wrapper.setProps({ initialSegmentId: 'axel-demo' })
+    await wrapper.vm.$nextTick()
+    expect(player?.methodCalls('loadVideoById').at(-1)).toEqual([
+      { videoId: 'DDDDDDDDDDD', startSeconds: 5 },
+    ])
+    expect(player?.methodCalls('setPlaybackRate').at(-1)).toEqual([1])
+    expect(loopButton?.attributes('aria-pressed')).toBe('false')
+
+    // Emptying segments destroys the player; repopulating re-initializes it.
+    await wrapper.setProps({ segments: [] })
+    expect(player?.methodCalls('destroy').length).toBe(1)
+    expect(wrapper.text()).toContain('nejsou přidané video kapitoly')
+
+    await wrapper.setProps({ segments: SEGMENTS, initialSegmentId: undefined })
+    await vi.waitFor(() => {
+      expect(FakePlayer.instances).toHaveLength(2)
+    })
+  });
+
+  it('resets playbackRate to 1 before playSegment when switching from slowmo to explanation', async () => {
+    wrapper = mount(SmartVideoPlayer, { props: { segments: SEGMENTS } })
+    await flushAsync()
+
+    const chapterButtons = wrapper.findAll('li button')
+    // Switch to slowmo (0.5x)
+    await chapterButtons[1]?.trigger('click')
+    const player = FakePlayer.instances[0]
+    expect(player?.methodCalls('setPlaybackRate').at(-1)).toEqual([0.5])
+
+    // Switch back to explanation (defaultPlaybackRate is undefined -> must reset to 1x)
+    await chapterButtons[0]?.trigger('click')
+    const rateCalls = player?.methodCalls('setPlaybackRate') ?? []
+    expect(rateCalls.at(-1)).toEqual([1])
+    // Ensure rate was updated BEFORE playSegment (no stale 0.5x call after switching to explanation).
+    expect(rateCalls.filter(([rate]) => rate === 0.5)).toHaveLength(1)
+
+    const rateOneButton = wrapper.findAll('button').find((b) => b.text().trim() === '1×')
+    expect(rateOneButton?.attributes('aria-pressed')).toBe('true')
+  });
+
+  it('renders an inline Czech error banner when player error occurs and emits player-error', async () => {
+    wrapper = mount(SmartVideoPlayer, { props: { segments: SEGMENTS } })
+    await flushAsync()
+
+    const player = FakePlayer.instances[0]
+    player?.config.events?.onError?.({ data: 101 })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('player-error')).toEqual([
+      ['Autor videa nepovoluje přehrávání ve vloženém přehrávači.'],
+    ])
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('Video se nepodařilo přehrát')
+    expect(alert.text()).toContain('Autor videa nepovoluje přehrávání ve vloženém přehrávači.')
+
+    // Selecting another chapter clears the error banner.
+    const chapterButtons = wrapper.findAll('li button')
+    await chapterButtons[1]?.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   });
 });

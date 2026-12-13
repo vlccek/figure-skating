@@ -27,22 +27,34 @@ const jointGeometry = new THREE.SphereGeometry(0.032, 12, 12)
 const jointMaterial = new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
 const jointMesh = new THREE.InstancedMesh(jointGeometry, jointMaterial, ALL_JOINT_NAMES.length)
 jointMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+jointMesh.frustumCulled = false
+
+function createBonePositionAttribute(boneCount: number): THREE.BufferAttribute {
+  const attribute = new THREE.BufferAttribute(new Float32Array(boneCount * 2 * 3), 3)
+  attribute.setUsage(THREE.DynamicDrawUsage)
+  return attribute
+}
 
 const boneMaterial = new THREE.LineBasicMaterial({ color: 0xe2e8f0 })
 const boneGeometry = new THREE.BufferGeometry()
-const bonePositionAttribute = new THREE.BufferAttribute(
-  new Float32Array(props.clip.bones.length * 2 * 3),
-  3,
-)
-bonePositionAttribute.setUsage(THREE.DynamicDrawUsage)
+let bonePositionAttribute = createBonePositionAttribute(props.clip.bones.length)
 boneGeometry.setAttribute('position', bonePositionAttribute)
 const boneLines = new THREE.LineSegments(boneGeometry, boneMaterial)
+boneLines.frustumCulled = false
 
 group.add(jointMesh, boneLines)
 
 const jointMatrix = new THREE.Matrix4()
 
 watchEffect(() => {
+  if (props.clip.frames.length === 0) return
+
+  const requiredVertexCount = props.clip.bones.length * 2
+  if (bonePositionAttribute.count !== requiredVertexCount) {
+    bonePositionAttribute = createBonePositionAttribute(props.clip.bones.length)
+    boneGeometry.setAttribute('position', bonePositionAttribute)
+  }
+
   const frame = interpolateFrame(props.clip.frames, props.currentFrame)
 
   // Recenter on the pelvis so the camera target stays on the skater.
@@ -74,6 +86,7 @@ watchEffect(() => {
 })
 
 onUnmounted(() => {
+  jointMesh.dispose()
   jointGeometry.dispose()
   jointMaterial.dispose()
   boneGeometry.dispose()

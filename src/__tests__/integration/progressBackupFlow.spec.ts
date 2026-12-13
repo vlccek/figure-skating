@@ -1,11 +1,13 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { PROGRESS_STORAGE_KEY } from '@/stores'
 import { parseBackupJson, serializeBackup } from '@/utils/progressBackup'
 
 import { mountApp, setupIntegrationEnvironment, waitForRoute } from './helpers'
 
 import type { VueWrapper } from '@vue/test-utils'
+import type { MountedApp } from './helpers'
 import type { TrickProgress } from '@/types'
 
 setupIntegrationEnvironment()
@@ -16,22 +18,32 @@ const INITIAL: Record<string, TrickProgress> = {
   't-stop': { trickId: 't-stop', status: 'landed', notes: '', updatedAt: '2026-03-03T10:00:00.000Z' },
 }
 
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL')
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL')
+
+afterEach(() => {
+  if (originalCreateObjectURL) {
+    Object.defineProperty(URL, 'createObjectURL', originalCreateObjectURL)
+  } else {
+    Reflect.deleteProperty(URL, 'createObjectURL')
+  }
+  if (originalRevokeObjectURL) {
+    Object.defineProperty(URL, 'revokeObjectURL', originalRevokeObjectURL)
+  } else {
+    Reflect.deleteProperty(URL, 'revokeObjectURL')
+  }
+})
+
 async function openProgressWithRecords(
   /** Records to seed before mounting; `null` leaves the existing storage untouched. */
   records: Record<string, TrickProgress> | null,
-): Promise<VueWrapper> {
+): Promise<MountedApp> {
   if (records !== null) {
-    window.localStorage.setItem('figure-skating:progress:v1', JSON.stringify(records))
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(records))
   }
-  const wrapper = await mountApp()
-  await routerPush('/progress')
-  await waitForRoute('/progress')
-  return wrapper
-}
-
-async function routerPush(path: string): Promise<void> {
-  const { default: router } = await import('@/router')
-  await router.push(path)
+  const app = await mountApp('/progress')
+  await flushPromises()
+  return app
 }
 
 async function uploadBackup(wrapper: VueWrapper, content: string): Promise<void> {
@@ -49,17 +61,26 @@ function selectImportMode(wrapper: VueWrapper, mode: 'merge' | 'replace'): Promi
 
 describe('progress backup flow', () => {
   it('exports a backup, resets progress and restores it in replace mode', async () => {
-    Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:mock', configurable: true })
+    let capturedBlob: Blob | null = null
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: (blob: Blob) => {
+        capturedBlob = blob
+        return 'blob:mock'
+      },
+      configurable: true,
+    })
     Object.defineProperty(URL, 'revokeObjectURL', { value: () => undefined, configurable: true })
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
 
-    const wrapper = await openProgressWithRecords(INITIAL)
+    const { wrapper } = await openProgressWithRecords(INITIAL)
+    expect(wrapper.text()).toContain('2 / 41 prvků')
     expect(wrapper.text()).toContain('(3 záznamů)')
 
-    // Export: the downloaded payload equals a valid backup of the current records.
+    // Export: capture the actual Blob passed to URL.createObjectURL and verify its payload.
     await wrapper.findAll('button').find((b) => b.text().includes('Stáhnout zálohu'))?.trigger('click')
     expect(clickSpy).toHaveBeenCalledTimes(1)
-    const exportedJson = serializeBackup(INITIAL)
+    expect(capturedBlob).not.toBeNull()
+    const exportedJson = await capturedBlob!.text()
     const exported = parseBackupJson(exportedJson)
     expect(exported.records).toEqual(INITIAL)
 
@@ -67,8 +88,9 @@ describe('progress backup flow', () => {
     await wrapper.findAll('button').find((b) => b.text().includes('Smazat veškerý'))?.trigger('click')
     await wrapper.findAll('button').find((b) => b.text().includes('Ano, smazat'))?.trigger('click')
     await flushPromises()
+    expect(wrapper.text()).toContain('0 / 41 prvků')
     expect(wrapper.text()).toContain('(0 záznamů)')
-    expect(window.localStorage.getItem('figure-skating:progress:v1')).toBe('{}')
+    expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe('{}')
 
     // Import in replace mode: confirmation required.
     await selectImportMode(wrapper, 'replace')
@@ -77,22 +99,27 @@ describe('progress backup flow', () => {
     expect(wrapper.text()).toContain('(0 záznamů)')
     await wrapper.findAll('button').find((b) => b.text().includes('Ano, nahradit'))?.trigger('click')
     await flushPromises()
+    expect(wrapper.text()).toContain('2 / 41 prvků')
     expect(wrapper.text()).toContain('(3 záznamů)')
     expect(wrapper.text()).toContain('Nahrazeno 3 záznamy')
 
-    // Persisted: a fresh app instance sees the restored records.
+    // Persisted: a fresh app instance sees the restored records and notes without overwriting localStorage.
     wrapper.unmount()
     const restored = await openProgressWithRecords(null)
-    expect(restored.text()).toContain('(3 záznamů)')
-    expect(window.localStorage.getItem('figure-skating:progress:v1')).toContain('Švih kolena')
-    restored.unmount()
+    expect(restored.wrapper.text()).toContain('2 / 41 prvků')
+    expect(restored.wrapper.text()).toContain('(3 záznamů)')
+
+    await restored.router.push('/trick/salchow-jump')
+    await waitForRoute(restored.router, '/trick/salchow-jump')
+    expect((restored.wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('Švih kolena')
+    restored.wrapper.unmount()
   })
 
   it('merges a backup keeping the newer local record on conflict', async () => {
-    const wrapper = await openProgressWithRecords(INITIAL)
+    const { wrapper } = await openProgressWithRecords(INITIAL)
 
     // Local record for t-stop is newer (2026-03-03) than the backup one (2026-01-01);
-    // the backup adds a new record for waltz-jump.
+    // the backup adds a new record for waltz-jump (status: landed -> completed count 2 -> 3).
     const backup = serializeBackup({
       ...INITIAL,
       't-stop': { trickId: 't-stop', status: 'learning', notes: 'stará záloha', updatedAt: '2026-01-01T10:00:00.000Z' },
@@ -102,20 +129,22 @@ describe('progress backup flow', () => {
     await uploadBackup(wrapper, backup)
     expect(wrapper.text()).toContain('Sloučeno 4 záznamů')
 
-    const stored = JSON.parse(window.localStorage.getItem('figure-skating:progress:v1') ?? '{}') as Record<string, TrickProgress>
+    const stored = JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEY) ?? '{}') as Record<string, TrickProgress>
     expect(stored['t-stop']).toEqual(INITIAL['t-stop'])
     expect(stored['waltz-jump']?.notes).toBe('z importu')
     expect(Object.keys(stored)).toHaveLength(4)
+    expect(wrapper.text()).toContain('3 / 41 prvků')
     expect(wrapper.text()).toContain('(4 záznamů)')
     wrapper.unmount()
   })
 
   it('rejects a corrupted backup without touching the stored progress', async () => {
-    const wrapper = await openProgressWithRecords(INITIAL)
+    const { wrapper } = await openProgressWithRecords(INITIAL)
     await uploadBackup(wrapper, '{"schemaVersion": 1, "app": "someone-else", "records": {}}')
     expect(wrapper.text()).toContain('není záloha aplikace')
+    expect(wrapper.text()).toContain('2 / 41 prvků')
     expect(wrapper.text()).toContain('(3 záznamů)')
-    expect(window.localStorage.getItem('figure-skating:progress:v1')).toContain('salchow-jump')
+    expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toContain('salchow-jump')
     wrapper.unmount()
   })
 })

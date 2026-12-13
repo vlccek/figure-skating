@@ -67,15 +67,54 @@ describe('createLocalStorageAdapter', () => {
   });
 
   it('falls back to in-memory map when localStorage is unavailable', () => {
-    const getItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+    const setItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('QuotaExceededError', 'QuotaExceededError')
     })
-    const adapter = createLocalStorageAdapter()
-    adapter.save({ 'salchow-jump': record })
-    expect(adapter.load()).toEqual({ 'salchow-jump': record })
+    try {
+      const adapter = createLocalStorageAdapter()
+      adapter.save({ 'salchow-jump': record })
+      expect(adapter.load()).toEqual({ 'salchow-jump': record })
 
-    // Writes still fail (adapter keeps using the memory map), no crash.
-    expect(getItemSpy).toHaveBeenCalled()
+      // Writes still fail (adapter keeps using the memory map), no crash.
+      expect(setItemSpy).toHaveBeenCalled()
+    } finally {
+      setItemSpy.mockRestore()
+    }
+  });
+
+  it('falls back to in-memory map on partial quota exceeded (getItem succeeds, setItem throws)', () => {
+    const olderRecord: TrickProgress = {
+      trickId: 'waltz-jump',
+      status: 'learning',
+      notes: 'Starší záznam',
+      updatedAt: '2026-01-01T09:00:00.000Z',
+    }
+    seedStorage({ 'waltz-jump': olderRecord })
+
+    const getItemSpy = vi.spyOn(window.localStorage, 'getItem')
+    const setItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError', 'QuotaExceededError')
+    })
+
+    try {
+      const adapter = createLocalStorageAdapter()
+      expect(adapter.load()).toEqual({ 'waltz-jump': olderRecord })
+      expect(getItemSpy).toHaveBeenCalledTimes(1)
+      expect(setItemSpy).not.toHaveBeenCalled()
+
+      adapter.save({ 'salchow-jump': record })
+      expect(adapter.load()).toEqual({ 'salchow-jump': record })
+
+      // Once writing succeeds again, memoryFallback is cleared and localStorage is used.
+      setItemSpy.mockRestore()
+      const recoveredRecord: TrickProgress = { ...record, notes: 'Uloženo po uvolnění místa' }
+      adapter.save({ 'salchow-jump': recoveredRecord })
+      expect(JSON.parse(window.localStorage.getItem(KEY) ?? '')).toEqual({ 'salchow-jump': recoveredRecord })
+      expect(adapter.load()).toEqual({ 'salchow-jump': recoveredRecord })
+    } finally {
+      getItemSpy.mockRestore()
+      setItemSpy.mockRestore()
+    }
   });
 
   it('clear() removes the stored data', () => {

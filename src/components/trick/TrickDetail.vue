@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+
 import type { ProgressStatus, Trick, TrickProgress } from '@/types'
 
 import TrickMistakes from './TrickMistakes.vue'
@@ -6,12 +8,12 @@ import TrickProgressPanel from './TrickProgressPanel.vue'
 import TrickSteps from './TrickSteps.vue'
 
 /**
- * Trick detail: header, clickable prerequisites, coach tips, steps, common
- * mistakes, the progress panel and named `#video` / `#viewer3d` slots.
- * Video and 3D are injected by the parent (Wave 2) — this component never
- * imports them.
+ * Trick detail: header, clickable prerequisites, primary 2D footwork animation
+ * (`#footwork`), optional 3D jump model (`#viewer3d`), coach tips, steps,
+ * common mistakes, optional collapsible video (`#video`, hidden when empty)
+ * and the progress panel.
  */
-defineProps<{
+const props = defineProps<{
   trick: Trick
   progress: TrickProgress
   prerequisiteTricks: Array<{ id: string; name: string; status: ProgressStatus }>
@@ -25,11 +27,32 @@ const emit = defineEmits<{
   'back': []
 }>()
 
+const videoExpanded = ref(false)
+
+watch(
+  () => props.trick.id,
+  () => {
+    videoExpanded.value = false
+  },
+)
+
+function handleVideoToggle(event: Event): void {
+  const details = event.target as HTMLDetailsElement | null
+  videoExpanded.value = Boolean(details?.open)
+}
+
 const STATUS_DOT: Record<ProgressStatus, string> = {
   not_started: 'bg-slate-300',
   learning: 'bg-amber-400',
   landed: 'bg-sky-500',
   mastered: 'bg-emerald-500',
+}
+
+const STATUS_LABELS: Record<ProgressStatus, string> = {
+  not_started: 'Nezačato',
+  learning: 'Učím se',
+  landed: 'Skočeno / Zvládnuto',
+  mastered: 'Ovládám',
 }
 </script>
 
@@ -68,6 +91,7 @@ const STATUS_DOT: Record<ProgressStatus, string> = {
         >
           <span class="h-2 w-2 rounded-full" :class="STATUS_DOT[prerequisite.status]" aria-hidden="true"></span>
           {{ prerequisite.name }}
+          <span class="sr-only"> ({{ STATUS_LABELS[prerequisite.status] }})</span>
         </button>
       </div>
       <p v-if="!isUnlocked" class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -77,20 +101,22 @@ const STATUS_DOT: Record<ProgressStatus, string> = {
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div class="flex flex-col gap-6">
-        <section aria-label="Video">
-          <h2 class="mb-2 text-lg font-semibold">Video</h2>
-          <slot v-if="trick.videoSegments.length > 0" name="video"></slot>
-          <p v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-            Pro tento prvek zatím nejsou přidané video kapitoly.
-          </p>
+        <section aria-label="Animace práce nohou">
+          <h2 class="mb-2 text-lg font-semibold text-slate-900">Animace práce nohou (pohled shora)</h2>
+          <slot name="footwork">
+            <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+              2D animace práce nohou není v tomto zobrazení připojena.
+            </p>
+          </slot>
         </section>
 
-        <section aria-label="3D model">
-          <h2 class="mb-2 text-lg font-semibold">3D model</h2>
-          <slot v-if="trick.mocapFile" name="viewer3d"></slot>
-          <p v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-            3D motion-capture model je dostupný primárně pro vybrané skoky. Kroky a videa níže ti pomohou i bez něj.
-          </p>
+        <section v-if="trick.mocapFile" aria-label="3D model skoku">
+          <h2 class="mb-2 text-lg font-semibold text-slate-900">3D model skoku</h2>
+          <slot name="viewer3d">
+            <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+              3D přehrávač není v tomto zobrazení připojen.
+            </p>
+          </slot>
         </section>
       </div>
 
@@ -113,6 +139,24 @@ const STATUS_DOT: Record<ProgressStatus, string> = {
     </div>
 
     <TrickMistakes :mistakes="trick.commonMistakes" />
+
+    <details
+      v-if="trick.videoSegments.length > 0"
+      :open="videoExpanded"
+      class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      @toggle="handleVideoToggle"
+    >
+      <summary class="cursor-pointer select-none text-sm font-semibold text-slate-700 hover:text-sky-700">
+        Doplňková video ukázka (vyžaduje internet)
+      </summary>
+      <div class="mt-4">
+        <slot v-if="videoExpanded" name="video">
+          <p class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-sm text-slate-500">
+            Videopřehrávač není v tomto zobrazení připojen.
+          </p>
+        </slot>
+      </div>
+    </details>
 
     <TrickProgressPanel
       :progress="progress"

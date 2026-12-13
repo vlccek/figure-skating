@@ -17,7 +17,7 @@ export interface StorageAdapter {
 const VALID_STATUSES = new Set(['not_started', 'learning', 'landed', 'mastered']);
 
 /** Keys that must never be written back into an object (prototype pollution). */
-const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+export const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function isRecordLike(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -49,30 +49,16 @@ function parseRecord(value: unknown): TrickProgress | null {
 export function createLocalStorageAdapter(storageKey: string = PROGRESS_STORAGE_KEY): StorageAdapter {
   let memoryFallback: Record<string, TrickProgress> | null = null;
 
-  function availableStorage(): Storage | null {
-    try {
-      const storage = window.localStorage;
-      // Safari private mode throws on access, some browsers on writes below.
-      const probeKey = `${storageKey}:probe`;
-      storage.setItem(probeKey, '1');
-      storage.removeItem(probeKey);
-      return storage;
-    } catch {
-      return null;
-    }
-  }
-
   return {
     load(): Record<string, TrickProgress> {
-      const storage = availableStorage();
-      if (!storage) {
-        return memoryFallback ?? {};
+      if (memoryFallback !== null) {
+        return { ...memoryFallback };
       }
       let raw: string | null = null;
       try {
-        raw = storage.getItem(storageKey);
+        raw = window.localStorage.getItem(storageKey);
       } catch {
-        return memoryFallback ?? {};
+        return {};
       }
       if (!raw) return {};
       try {
@@ -92,25 +78,19 @@ export function createLocalStorageAdapter(storageKey: string = PROGRESS_STORAGE_
     },
 
     save(records: Record<string, TrickProgress>): void {
-      const storage = availableStorage();
-      if (!storage) {
-        memoryFallback = records;
-        return;
-      }
       try {
-        storage.setItem(storageKey, JSON.stringify(records));
+        window.localStorage.setItem(storageKey, JSON.stringify(records));
+        memoryFallback = null;
       } catch {
         // Quota or security error: keep the data in memory for this session.
-        memoryFallback = records;
+        memoryFallback = { ...records };
       }
     },
 
     clear(): void {
       memoryFallback = null;
-      const storage = availableStorage();
-      if (!storage) return;
       try {
-        storage.removeItem(storageKey);
+        window.localStorage.removeItem(storageKey);
       } catch {
         // Nothing to do — the in-memory fallback is already cleared.
       }

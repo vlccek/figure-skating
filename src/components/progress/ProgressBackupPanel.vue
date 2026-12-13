@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { downloadBackup, parseBackupJson, readBackupFile } from '@/utils/progressBackup'
 
@@ -29,6 +29,12 @@ const confirmReset = ref(false)
 
 const recordCount = computed(() => Object.keys(props.records).length)
 
+watch(importMode, (mode) => {
+  if (mode === 'merge') {
+    pendingReplace.value = null
+  }
+})
+
 function notify(tone: 'success' | 'error', text: string): void {
   feedback.value = { tone, text }
 }
@@ -39,6 +45,7 @@ function handleExport(): void {
 }
 
 async function handleFile(event: Event): Promise<void> {
+  pendingReplace.value = null
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return

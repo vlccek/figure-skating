@@ -1,0 +1,407 @@
+[
+  {
+    "id": "freestyle-180-jump",
+    "name": "180° skok",
+    "englishName": "180 Jump",
+    "summary": "Základní půlotáčkový obounožný skok z jízdy vpřed do jízdy vzad nebo obráceně s měkkým dopadem do pokrčených kolen.",
+    "style": "freestyle",
+    "level": 1,
+    "skateType": "both",
+    "prerequisites": ["two-foot-turn", "snowplow-stop"],
+    "steps": [
+      "Rozjeď se vpřed v mírně pokrčeném postoji s rukama před tělem a pohledem před sebe.",
+      "Před odrazem lehce natoč ramena a hlavu do směru rotace, kolena hlouběji pokrč a přenes váhu na bříška bruslí.",
+      "Odraz se současně z obou nohou vzhůru, tělo drž rovně v ose a ve vzduchu protoč půl otáčky (180°).",
+      "Dopadni měkce na obě nohy zároveň přes bříška chodidel do pokrčených kolen a pokračuj plynulým skluzem vzad.",
+      "Jakmile si budeš jistý na obě strany, vyzkoušej totéž i z jízdy vzad do jízdy vpřed."
+    ],
+    "tips": [
+      "Skákej nejdřív z pomalé jízdy v klidném rohu kluziště a zkontroluj, že za tebou nikdo nejede — při dopadu vzad potřebuješ volný prostor.",
+      "Hlava a pohled vedou rotaci: otoč je jen o 180°, abys zbytečně nepřetáčel ramena.",
+      "Měkké pokrčení kolen při dopadu tlumí náraz a brání podklouznutí pat bruslí."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Přetočení nebo nedotočení půlotáčky a dopad bokem",
+        "cause": "Odraz vychází jen z jedné nohy nebo se ramena roztočí příliš prudce bez kontroly pohledu.",
+        "fix": "Nacvičuj 180° skok nejprve na místě ze dřepu s rukama před tělem a zafixuj pohled v cílovém směru."
+      },
+      {
+        "mistake": "Dopad na natažené nohy a záklon na paty",
+        "cause": "Bruslař se bojí jízdy vzad po dopadu a ztuhne v kolenou.",
+        "fix": "Před každým skokem vědomě sniž těžiště a po dopadu zůstaň chvíli v hlubším podřepu se skluzem vzad."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "x-stop",
+    "name": "X-Stop (V-Stop)",
+    "englishName": "X-Stop",
+    "summary": "Plynulá freestyle brzda zkřížením jedné nohy před druhou na vnitřní hranu s efektním postavením bruslí do tvaru X.",
+    "style": "freestyle",
+    "level": 1,
+    "skateType": "both",
+    "prerequisites": ["hockey-stop", "t-stop"],
+    "steps": [
+      "Rozjeď se vpřed a přenes většinu váhy na zadní (stojnou) nohu s pokrčeným kolenem.",
+      "Přední nohu předsaď křížem před stojnou nohu a polož ji vnitřní hranou šikmo proti směru jízdy.",
+      "Obě kolena drž pružně pokrčená tak, aby přední noha plynule seškrabovala led a zadní vedla směr.",
+      "Postupným přenesením tlaku na přední vnitřní hranu zastav a vrať nohy do základního postoje."
+    ],
+    "tips": [
+      "Nepokládej na přední brzdovou nohu celou váhu najednou — na hrbolatém veřejném ledě by se mohla kousnout a hodit tě vpřed.",
+      "Nacvičuj X-Stop na obě strany, ať dokážeš reagovat v davu na kterýkoli směr vyhnutí.",
+      "Trup drž vzpřímený nad stojnou nohou, neukláněj se nad špičky."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Zaseknutí přední brusle a zakopnutí dopředu",
+        "cause": "Příliš ostrý úhel předního nože vůči směru jízdy a skokové přenesení váhy.",
+        "fix": "Začínej s mírnějším vytočením špičky a přitlačuj vnitřní hranu k ledu plynule od paty k bříšku."
+      },
+      {
+        "mistake": "Rozjetí bruslí do strany bez brzdného efektu",
+        "cause": "Přední noha zůstává na ploše (flat) místo na nakloněné vnitřní hraně.",
+        "fix": "Vědomě zatlač kotník přední nohy směrem k ledu, aby vnitřní hrana jasně seškrabovala led."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "grapevine",
+    "name": "Grapevine",
+    "englishName": "Grapevine",
+    "summary": "Plynulé křížové proplétání nohou vpředu a vzadu s otáčením boků do strany podél přímky nebo mírného oblouku.",
+    "style": "freestyle",
+    "level": 2,
+    "skateType": "both",
+    "prerequisites": ["two-foot-turn", "mohawk-turn"],
+    "steps": [
+      "Rozjeď se bokem s mírně pokrčenými koleny a pažemi uvolněnými pro rovnováhu.",
+      "Zadní nohu překřiž před stojnou nohou, přenes na ni váhu a otevři kyčle do směru pohybu.",
+      "Druhou nohu plynule uvolni, protáhni ji za patou nové stojné nohy a přenes na ni váhu.",
+      "Rytmicky střídej překřížení vpředu a vzadu při plynulém natáčení pánve ze strany na stranu."
+    ],
+    "tips": [
+      "Ramena drž klidná nad linií jízdy, zatímco rotaci dělají především kyčle a kolena.",
+      "Na veřejném bruslení si drž dostatečný odstup od mantinelu i ostatních, protože při jízdě bokem máš omezenější výhled za záda."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Ztráta plynulosti a zasekávání bruslí při přenosu váhy",
+        "cause": "Nohy jsou příliš napnuté a váha zůstává mezi oběma bruslemi místo jasného přenesení.",
+        "fix": "Cvič pomalu krok za krokem u mantinelu a při každém kroku vědomě přenes celou váhu na novou stojnou nohu."
+      },
+      {
+        "mistake": "Otáčení celého trupu místo práce boků",
+        "cause": "Ramena následují každý krok, což rozbíjí osu a zkracuje krok.",
+        "fix": "Drž pohled i hrudník jedním směrem podél dráhy a nech pod nimi pracovat pouze pánev."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "compass-spin",
+    "name": "Compass",
+    "englishName": "Compass",
+    "summary": "Kruhový prvek kolem jedné nohy jako kolem hrotu kružítka, kdy druhá noha obkružuje střed po vnitřní hraně.",
+    "style": "freestyle",
+    "level": 2,
+    "skateType": "both",
+    "prerequisites": ["forward-edges", "two-foot-spin"],
+    "steps": [
+      "Najeď mírným obloukem, pokrč středovou (pivotovou) nohu a opři ji pevně do ledu na špičce nebo bříšku.",
+      "Druhou nohu natáhni do strany a veď ji po vnitřní hraně v pevném kruhu kolem stojné nohy.",
+      "Trup drž nakloněný lehce nad středovou nohu, paže pomáhají udržet plynulý točivý moment.",
+      "Po dokončení jedné či více otáček přenes váhu na obě nohy a vyjezdi plynule do směru jízdy."
+    ],
+    "tips": [
+      "Středová noha musí zůstat ukotvená v jednom bodě — pokud ti ujíždí, více pokrč její koleno a zatlač bříško do ledu.",
+      "Na veřejném ledě nedělej zbytečně široký poloměr a zkontroluj okolí, aby do tvé natažené nohy nikdo nenarazil."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Středová noha ujíždí po ledě a kruh se rozpadá",
+        "cause": "Váha je rozdělena příliš na vnější nohu místo ukotvení nad středem.",
+        "fix": "Přenášej většinu hmotnosti nad pivotovou nohu a vnější nohou pouze lehce tlač oblouk."
+      },
+      {
+        "mistake": "Prudké zastavení po půl otáčce",
+        "cause": "Vnější brusle jede naplocho nebo se patou zadrhává o led.",
+        "fix": "Nakloň vnější brusli mírně na vnitřní hranu a veď pohyb plynule dopředu ze stehna."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "infinity-8",
+    "name": "Infinity 8",
+    "englishName": "Infinity 8",
+    "summary": "Nepřetržité vyjíždění tvaru ležaté osmičky plynulým přechodem z vnějších hran na vnitřní a změnou směru.",
+    "style": "freestyle",
+    "level": 2,
+    "skateType": "both",
+    "prerequisites": ["forward-edges", "mohawk-turn"],
+    "steps": [
+      "Rozjeď se po první smyčce osmičky v hlubokém pokrčení a nech hrany vést čistý oblouk.",
+      "Ve středu křížení přenes váhu plynulým přechodem přes plochu na opačnou hranu nebo přehoď nohy bez ztráty rychlosti.",
+      "Druhou smyčku vykruž na opačnou stranu se symetrickým náklonem boků a ramen.",
+      "Udržuj stálý rytmus pohupu v kolenou (nahoru při přechodu, dolů v oblouku) pro plynulé opakování."
+    ],
+    "tips": [
+      "Rychlost v osmičce generuje rytmické propružení kolen v obloucích, ne kopání do ledu.",
+      "Vyber si na veřejném kluzišti přehledné místo mimo hlavní proud bruslařů, protože se neustále vracíš přes stejný střed."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Bruslař uprostřed osmičky ztrácí rychlost a zastaví se",
+        "cause": "Chybí snížení těžiště a tlak do hrany v nejhlubší části každé smyčky.",
+        "fix": "Ve vrcholu každého oblouku vědomě zatlač koleno hlouběji nad špičku a při výjezdu ze smyčky se lehce zvedni."
+      },
+      {
+        "mistake": "Nesymetrické smyčky a rozhozená rovnováha při přehozu hran",
+        "cause": "Horní polovina těla se naklání dříve, než se přenese váha na druhou nohu.",
+        "fix": "Ve středu osmičky srovnej trup nad brusle a teprve pak nakloň celé tělo do nového oblouku."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "triangle-spin",
+    "name": "Triangle Spin",
+    "englishName": "Triangle Spin",
+    "summary": "Rytmická tříkroková rotace na místě v půdorysu trojúhelníku s rychlým přenášením váhy mezi oběma nohama.",
+    "style": "freestyle",
+    "level": 2,
+    "skateType": "both",
+    "prerequisites": ["two-foot-spin", "mohawk-turn"],
+    "steps": [
+      "Z pomalého nájezdu vykroč do prvního bodu trojúhelníku na bříško přední nohy a začni rotaci tělem.",
+      "Přenes váhu přes druhý krok na druhou nohu tak, aby stopy na ledě tvořily těsný trojúhelník.",
+      "Třetím rychlým přenesením váhy uzavři jednu celou otáčku a plynule navazuj dalším cyklem.",
+      "Ruce drž u těla nebo v kompaktním postoji v úrovni pasu, kolena zůstávají pružná."
+    ],
+    "tips": [
+      "Kroky dělej malé a těsné pod těžištěm — široký postoj rotaci okamžitě zpomalí.",
+      "Před každým výjezdem se rozhlédni kolem sebe, abys po sérii otoček nevyjel do cesty jinému bruslaři."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Pirueta cestuje po ledě místo držení jednoho místa",
+        "cause": "Jednotlivé kroky trojúhelníku jsou příliš dlouhé a váha utíká mimo osu.",
+        "fix": "Nakresli si na ledě malý pomyslný kruh o průměru jednoho metru a hlídej, aby všechny tři kroky zůstaly uvnitř."
+      },
+      {
+        "mistake": "Zadrhávání nožů o led při přechodu",
+        "cause": "Chodidla zůstávají přilepená celou délkou nože a neotáčejí se přes bříško.",
+        "fix": "Odlehčuj patu při každém kroku a veď otočení nad přední částí chodidla."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "pendulum-footwork",
+    "name": "Pendulum",
+    "englishName": "Pendulum",
+    "summary": "Kyvadlový freestyle prvek s rytmickým houpáním těžiště a střídavým přehazováním váhy ze strany na stranu.",
+    "style": "freestyle",
+    "level": 2,
+    "skateType": "both",
+    "prerequisites": ["mohawk-turn", "crazylegs"],
+    "steps": [
+      "Rozjeď se vpřed nebo bokem do plynulého skluzu s rozkročenýma nohama a pokrčenými koleny.",
+      "Přenes váhu na jednu nohu, zatímco druhá noha se kyvadlově odlehčí a vyhoupne obloučkem kolem stojné nohy.",
+      "Plynule vrať kyvadlovou nohu na led na opačnou hranu a přenes na ni váhu jako při houpání kyvadla.",
+      "Propojuj přenosy v pravidelném tempu s lehkým pohybem boků a klidným horním trupem."
+    ],
+    "tips": [
+      "Pohyb vychází z pánve a pružných kolen — představ si, že těžiště kreslí pod sebou hladkou houpačku.",
+      "Než zrychlíš do hudby, ujisti se, že máš volný prostor po obou stranách své jízdní stopy."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Trhaný pohyb bez kyvadlového zhoupnutí",
+        "cause": "Bruslař pouze přešlapuje na místě bez využití hran a skluzu.",
+        "fix": "Prodluž každý skluz na stojné noze alespoň na vteřinu, než přeneseš váhu na druhou stranu."
+      },
+      {
+        "mistake": "Příliš velký předklon a ztráta rovnováhy",
+        "cause": "Pohled směřuje dolů na brusle místo před sebe.",
+        "fix": "Zvedni hlavu, dívej se několik metrů před sebe a drž záda vzpřímená."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "cantilever",
+    "name": "Cantilever",
+    "englishName": "Cantilever",
+    "summary": "Náročný nízký skluz v postoji spread eagle na hlubokých vnitřních hranách s trupem zakloněným těsně rovnoběžně s ledem.",
+    "style": "freestyle",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": ["spread-eagle", "hydroblade"],
+    "steps": [
+      "Najeď čistou rychlostí do širokého vnitřního spread eaglu s koleny pokrčenými hluboko do stran.",
+      "Zpevni střed těla a postupně spouštěj záda dozadu, zatímco kolena tlačíš vpřed nad špičky bruslí.",
+      "Udrž obě vnitřní hrany pevně zaříznuté do ledu v plynulém oblouku s rukama rozpaženýma nad ledem.",
+      "Pro výjezd zatlač boky dopředu, zvedni trup zpět nad brusle a přejdi do normální jízdy."
+    ],
+    "tips": [
+      "Bez poctivého rozcvičení kotníků, kolen a zad cantilever nezkoušej — klade vysoké nároky na flexibilitu.",
+      "Na veřejném bruslení si hlídej dostatek místa: v nízkém záklonu nevidíš za sebe a ostatní tě mohou snadno přehlédnout.",
+      "Při ztrátě rovnováhy se nespouštěj na ruce dozadu s nataženými lokty, raději sroluj pád přes bok."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Zvednutí špiček nebo propad na paty a pád na záda",
+        "cause": "Trup klesá dozadu, aniž by kolena zároveň šla dostatečně dopředu jako protiváha.",
+        "fix": "Trénuj nejprve u mantinelu nebo na suchu hluboký dřep s vytočenými špičkami a tlakem kolen vpřed."
+      },
+      {
+        "mistake": "Ztráta hran a rozjetí nohou od sebe",
+        "cause": "Nedostatečná síla ve vnitřních stranách stehen a příliš široký postoj.",
+        "fix": "Zvol mírně užší rozkročení a aktivně stlačuj vnitřní hrany k ledu po celou dobu skluzu."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "bootslide",
+    "name": "Bootslide (Heel Slide)",
+    "englishName": "Bootslide",
+    "summary": "Nízký freestyle skluz po boku skeletu nebo patě hokejové brusle při maximálním náklonu jedné nohy.",
+    "style": "freestyle",
+    "level": 3,
+    "skateType": "hockey",
+    "prerequisites": ["hockey-stop", "knee-slide-spinout"],
+    "steps": [
+      "Naber kontrolovanou rychlost a sniž těžiště hlubokým pokrčením kolen před zahájením skluzu.",
+      "Zadní nohu nakloň extrémně na bok boty nebo ji natáhni přes patu tak, aby po ledě klouzala část skeletu místo ostré hrany.",
+      "Přední noha nese hlavní stabilitu, vede směr oblouku a druhá ruka může lehce kontrolovat odstup od ledu.",
+      "Před zpomalením zvedni nakloněnou brusli zpět na nůž a plynule vyjezdi nebo přejdi do brzdy."
+    ],
+    "tips": [
+      "Prvek je určen pro tuhý skelet hokejových bruslí bez zoubků; měkká bota se při skluzu snadno poškodí nebo prohne.",
+      "Dbej na čistý led bez hlubokých rýh, které mohou hranu boty nečekaně zachytit.",
+      "Chrániče kolen a pevná bunda výrazně zvyšují jistotu při prvních pokusech."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Nůž se zařízne do ledu a bruslař přepadne přes bok",
+        "cause": "Úhel náklonu nohy je příliš malý a hrana nože zůstává v kontaktu s ledem.",
+        "fix": "Klesni těžištěm níž nad opěrnou nohu, aby se skluzná noha položila dostatečně ploše na bok skeletu."
+      },
+      {
+        "mistake": "Ztráta rychlosti okamžitě po položení boty",
+        "cause": "Příliš velká váha na skluzné botě místo vyvážení na vodicí noze.",
+        "fix": "Drž zhruba 70 % váhy na stabilizační noze a botou po ledě jen lehce klouzej."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "450-stop",
+    "name": "450° Stop",
+    "englishName": "450 Stop",
+    "summary": "Efektní kombinace celootáčkového 360° skoku plynule zakončená okamžitou hokejovou brzdou kolmo ke směru nájezdu.",
+    "style": "freestyle",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": ["hockey-stop", "freestyle-360-jump"],
+    "steps": [
+      "Rozjeď se v kontrolované rychlosti jako na 360° skok a připrav ramena k rotaci.",
+      "Odraz se ze dvou nohou, ve vzduchu sbal paže a protoč plných 360°.",
+      "V posledních 90° před dopadem dotoč boky o další čtvrtotáčku a dopadni do hlubokého pokrčení kolmo na původní směr.",
+      "Ihned při kontaktu s ledem opři obě hrany do čisté hokejové brzdy a zastav na místě."
+    ],
+    "tips": [
+      "Nezkoušej 450° Stop v přeplněné části kluziště — při nedotočení brzdy máš velkou setrvačnost do strany.",
+      "Vše začíná jistou hokejovou brzdou na tu stranu, do které skok dotáčíš.",
+      "Koukej po dopadu směrem přes přední rameno, kam směřuje tvoje zastavení."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Zaseknutí hran při dopadu a pád přes bok",
+        "cause": "Nohy dopadají příliš tvrdě s napnutými koleny a ostře zakousnutou hranou.",
+        "fix": "Dopadni měkce do pokrčených kolen a nech brusle první zlomek vteřiny lehce sklouznout do brzdy."
+      },
+      {
+        "mistake": "Skok bez brzdy — bruslař po dopadu pokračuje v rotaci",
+        "cause": "Nedostatečné zpevnění středu těla a boků při přechodu z 360° do zastavení.",
+        "fix": "Trénuj samostatně 180° skok do okamžité brzdy (270° Stop) a teprve pak přidej plnou otáčku."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "freestyle-540-jump",
+    "name": "540° skok",
+    "englishName": "540 Jump",
+    "summary": "Dynamický freestyle skok s 1,5 otáčkou ve vzduchu a čistým dopadem do jízdy vzad.",
+    "style": "freestyle",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": ["freestyle-360-jump"],
+    "steps": [
+      "Rozjeď se vpřed v dobré rychlosti, sniž těžiště do pokrčených kolen a lehce předtoč ramena před odrazem.",
+      "Silně se odraz z obou nohou vzhůru — výška skoku je klíčem pro dodatečnou půlotáčku.",
+      "Ve vzduchu těsně sbal paže k hrudníku, přitáhni nohy pod sebe a udrž pevnou svislou osu přes 1,5 otáčky.",
+      "Před dopadem mírně otevři paže pro zbrzdění rotace, dopadni na obě nohy a vyjezdi plynule vzad."
+    ],
+    "tips": [
+      "Na veřejném bruslení si před skokem vždy zkontroluj dráhu za sebou, protože dopadáš naslepo do jízdy vzad.",
+      "Neuspěchej sbalení paží ještě před odrazem — nejdřív jdi energicky nahoru, pak rychle zavři rotaci.",
+      "Na suchu v teniskách si můžeš bezpečně natrénovat rychlost rotace i přesnost 540° doskoku."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Nedotočení poslední půlotáčky a pád při dopadu",
+        "cause": "Skok jde do dálky místo do výšky a paže zůstávají široce roztažené.",
+        "fix": "Zaměř se na vertikální odraz ze špiček a pevné přitažení loktů i dlaní k ose těla."
+      },
+      {
+        "mistake": "Vychýlená osa ve vzduchu a dopad na jednu nohu",
+        "cause": "Zakončení odrazu jedním ramenem výš nebo předklon hlavy.",
+        "fix": "Drž bradu rovně, pohled na horizontu při odrazu a trénuj vysoký 360° skok s pauzou nahoře."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "butterfly-kick-ice",
+    "name": "Butterfly (B-Kick)",
+    "englishName": "Butterfly Kick",
+    "summary": "Akrobatický skok s nízkým náklonem trupu vpřed a rychlým vodorovným prostřídáním obou nohou ve vzduchu bez opory rukou.",
+    "style": "freestyle",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": ["freestyle-360-jump", "crazylegs"],
+    "steps": [
+      "Najeď mírným obloukem a sniž trup do hlubokého předklonu (tzv. U-dip) pro nabrání švihu.",
+      "Zvedni hruď prudce vzhůru a současně vyšvihni zadní nohu co nejvýše za tělem.",
+      "Odraz se silně z druhé nohy a ihned ji ve vzduchu zvedni za první nohou, aby tělo letělo téměř vodorovně nad ledem.",
+      "Prostřídej nohy nůžkovitým pohybem ve vzduchu, zatímco ramena opisují horizontální půlobrat.",
+      "Dopadni nejprve na švihovou nohu do hlubokého pokrčení kolene, vzápětí přilož druhou a plynule vyjezdi."
+    ],
+    "tips": [
+      "Butterfly vyžaduje velký volný prostor kolem sebe kvůli šířce švihu nohou — na plném veřejném kluzišti jej nezkoušej.",
+      "Než přejdeš na led, natrénuj koordinaci U-dipu a střídání nohou na měkké žíněnce nebo trávě.",
+      "Nedávej ruce k ledu jako u hvězdy — ruce vedou švih trupu vzhůru."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Tělo zůstává svisle a nohy se nezvednou do roviny",
+        "cause": "Chybí počáteční hluboké sklopení trupu a švih první nohy směřuje jen nízko.",
+        "fix": "Zvýrazni nájezdový oblouk s hrudníkem nízko nad kolenem a vědomě kopni první patu ke stropu."
+      },
+      {
+        "mistake": "Tvrdý dopad na obě nohy zároveň s podklouznutím",
+        "cause": "Obě nohy se při letu nestihnou prostřídat včas před kontaktem s ledem.",
+        "fix": "Soustřeď se na včasné přitažení odrazové nohy a cílený dopad nejprve na první švihovou nohu."
+      }
+    ],
+    "videoSegments": []
+  }
+]

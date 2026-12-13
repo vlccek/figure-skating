@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import { useProgressStore } from '@/stores'
 import { tricks } from '@/data'
+import { ProgressSummaryBar } from '@/components/curriculum'
 import { ProgressBackupPanel } from '@/components/progress'
 
 import type { ProgressStatus, TrickStyle } from '@/types'
@@ -59,6 +60,14 @@ const hasAnyProgress = computed(() => trackedTricks.value.length > 0)
       <h1 class="text-2xl font-bold text-slate-900">Můj progres</h1>
       <p class="mt-1 text-sm text-slate-600">Přehled zvládnutých prvků napříč úrovněmi a styly.</p>
     </header>
+
+    <ProgressSummaryBar
+      :total-tricks="progressStore.summaryStats.total"
+      :mastered-count="progressStore.summaryStats.mastered"
+      :landed-count="progressStore.summaryStats.landed"
+      :learning-count="progressStore.summaryStats.learning"
+      :overall-percent="progressStore.summaryStats.completedPercent"
+    />
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Statistiky podle úrovní">
       <h2 class="text-lg font-semibold">Podle úrovní</h2>

@@ -1,38 +1,42 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
-import router from '@/router'
-
 import { mountApp, readStoredProgress, setupIntegrationEnvironment, waitForRoute } from './helpers'
+
+import type { VueWrapper } from '@vue/test-utils'
 
 setupIntegrationEnvironment()
 
 const NOTE = 'Dnes mi vyšel bezpečný pád'
 
-function curriculumCards(wrapper: Awaited<ReturnType<typeof mountApp>>) {
+function curriculumCards(wrapper: VueWrapper) {
   return wrapper.findAll('section[aria-label="Seznam prvků kurikula"] button')
 }
 
 describe('curriculum flow', () => {
-  it('filters the curriculum to 3D tricks and opens Salchow', async () => {
-    const wrapper = await mountApp()
+  it('filters the curriculum to 3D tricks, opens Salchow with primary 2D footwork, and navigates to a prerequisite', async () => {
+    const { wrapper, router } = await mountApp('/')
     await flushPromises()
 
-    // All 29 tricks are rendered on the home view.
-    expect(curriculumCards(wrapper).length).toBe(29)
+    // All 41 tricks (29 core + 12 FSIKS) are rendered on the home view.
+    expect(curriculumCards(wrapper).length).toBe(41)
 
-    // Enable "Pouze s 3D modelem" → only Salchow remains.
+    // Enable "Pouze s 3D modelem" → 6 jump tricks remain.
     const only3d = wrapper.findAll('label').find((label) => label.text().includes('Pouze s 3D modelem'))
     await only3d?.find('input').setValue(true)
     await flushPromises()
     const filtered = curriculumCards(wrapper)
-    expect(filtered.length).toBe(1)
-    expect(filtered[0]?.text()).toContain('Salchow')
+    expect(filtered.length).toBe(6)
+    const salchowCard = filtered.find((card) => card.text().includes('Salchow'))
+    expect(salchowCard).toBeDefined()
 
-    // Open the trick → the router navigates to the detail route.
-    await filtered[0]?.trigger('click')
-    await waitForRoute('/trick/salchow-jump')
+    // Open Salchow → router navigates to detail route with primary 2D footwork & 3D viewer, no irrelevant video.
+    await salchowCard?.trigger('click')
+    await waitForRoute(router, '/trick/salchow-jump')
     expect(wrapper.find('h1').text()).toBe('Salchow')
+    expect(wrapper.text()).toContain('Animace práce nohou')
+    expect(wrapper.text()).toContain('Zrcadlit L/P')
+    expect(wrapper.find('details').exists()).toBe(false)
 
     // The mocap file is fetched and parsed; the 3D controls are shown (WebGL canvas is stubbed).
     await vi.waitFor(() => {
@@ -40,58 +44,63 @@ describe('curriculum flow', () => {
     })
     expect(wrapper.text()).toContain('Odraz')
     expect(wrapper.text()).toContain('Dopad')
+
+    // Clicking a prerequisite pill navigates cleanly and loads Waltz jump's 2D + 3D model.
+    const waltzPrereq = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('Kadet (Valčíkový skok)'))
+    await waltzPrereq?.trigger('click')
+    await waitForRoute(router, '/trick/waltz-jump')
+    expect(wrapper.find('h1').text()).toBe('Kadet (Valčíkový skok)')
+    expect(wrapper.text()).toContain('Animace práce nohou')
+    await vi.waitFor(() => {
+      if (!wrapper.text().includes('Snímek 0 / 89')) throw new Error('waltz mocap not loaded yet')
+    })
     wrapper.unmount()
   })
 
   it('persists progress to localStorage and unlocks the next trick after a reload', async () => {
-    let wrapper = await mountApp()
+    let app = await mountApp('/trick/basic-stance-fall')
     await flushPromises()
-    await routerPush('/trick/basic-stance-fall')
-    await waitForRoute('/trick/basic-stance-fall')
-    expect(wrapper.find('h1').text()).toContain('Základní postoj')
+    expect(app.wrapper.find('h1').text()).toContain('Základní postoj')
 
     // Change the status and write a note through the UI.
-    const landedPill = wrapper
+    const landedPill = app.wrapper
       .findAll('button[aria-pressed]')
       .find((button) => button.text() === 'Skočeno / Zvládnuto')
     await landedPill?.trigger('click')
-    const notes = wrapper.find('textarea')
+    const notes = app.wrapper.find('textarea')
     await notes.setValue(NOTE)
     await notes.trigger('blur')
     await flushPromises()
 
     expect(readStoredProgress()['basic-stance-fall']).toMatchObject({ status: 'landed', notes: NOTE })
-    wrapper.unmount()
+    app.wrapper.unmount()
 
-    // Simulate a page reload: brand-new Pinia instance, same localStorage.
-    wrapper = await mountApp()
+    // Simulate a page reload: brand-new Pinia & Router instances, same localStorage.
+    app = await mountApp('/')
     await flushPromises()
-    const marchingCard = curriculumCards(wrapper).find((card) => card.text().includes('Chůze na ledě'))
+    const marchingCard = curriculumCards(app.wrapper).find((card) => card.text().includes('Chůze na ledě'))
     expect(marchingCard?.text()).not.toContain('Vyžaduje prerekvizity')
-    expect(wrapper.text()).toContain('1 / 29 prvků')
+    expect(app.wrapper.text()).toContain('1 / 41 prvků')
 
-    await routerPush('/trick/basic-stance-fall')
-    await waitForRoute('/trick/basic-stance-fall')
-    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe(NOTE)
+    await app.router.push('/trick/basic-stance-fall')
+    await waitForRoute(app.router, '/trick/basic-stance-fall')
+    expect((app.wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe(NOTE)
     expect(
-      wrapper.findAll('button[aria-pressed]').find((button) => button.text() === 'Skočeno / Zvládnuto')?.attributes('aria-pressed'),
+      app.wrapper.findAll('button[aria-pressed]').find((button) => button.text() === 'Skočeno / Zvládnuto')?.attributes('aria-pressed'),
     ).toBe('true')
-    wrapper.unmount()
+    app.wrapper.unmount()
   })
 
   it('shows a 404 state for a non-existing trick without crashing', async () => {
-    const wrapper = await mountApp()
-    await routerPush('/trick/neexistujici-prvek')
-    await waitForRoute('/trick/neexistujici-prvek')
+    const { wrapper, router } = await mountApp('/trick/neexistujici-prvek')
+    await flushPromises()
     expect(wrapper.text()).toContain('Prvek nebyl nalezen')
 
     await wrapper.findAll('button').find((button) => button.text().includes('Zpět na kurikulum'))?.trigger('click')
-    await waitForRoute('/')
-    expect(curriculumCards(wrapper).length).toBe(29)
+    await waitForRoute(router, '/')
+    expect(curriculumCards(wrapper).length).toBe(41)
     wrapper.unmount()
   })
 })
-
-async function routerPush(path: string): Promise<void> {
-  await router.push(path)
-}

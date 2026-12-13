@@ -48,13 +48,19 @@ function buildFallbackSegment(): VideoSegment {
   };
 }
 
+function resolveInitialSegment(segments: VideoSegment[], initialSegmentId?: string): VideoSegment {
+  return (
+    (initialSegmentId
+      ? segments.find((segment) => segment.id === initialSegmentId)
+      : undefined) ??
+    segments[0] ??
+    buildFallbackSegment()
+  )
+}
+
 // Writable ref owned by the player composable; mirrors the selected chapter.
 const activeSegment = ref<VideoSegment>(
-  (props.initialSegmentId
-    ? props.segments.find((segment) => segment.id === props.initialSegmentId)
-    : undefined) ??
-    props.segments[0] ??
-    buildFallbackSegment(),
+  resolveInitialSegment(props.segments, props.initialSegmentId),
 )
 const activeSegmentId = ref(activeSegment.value.id)
 
@@ -84,26 +90,52 @@ onMounted(() => {
 watch(
   () => props.isOnline,
   (online) => {
-    if (online && hasSegments.value && !youtube.ready.value) {
+    if (!online) {
+      youtube.destroy()
+      return
+    }
+    if (hasSegments.value && !youtube.ready.value) {
       void youtube.initialize()
     }
   },
+  { flush: 'post' },
+)
+
+watch(
+  [() => props.segments, () => props.initialSegmentId],
+  ([nextSegments, nextInitialId]) => {
+    const next = resolveInitialSegment(nextSegments, nextInitialId)
+    activeSegment.value = next
+    activeSegmentId.value = next.id
+    loopEnabled.value = next.type === 'slowmo'
+    playbackRate.value = next.defaultPlaybackRate ?? 1
+
+    if (nextSegments.length === 0) {
+      youtube.destroy()
+      return
+    }
+    if (!props.isOnline) {
+      return
+    }
+    if (youtube.ready.value) {
+      youtube.playSegment(next)
+    } else {
+      void youtube.initialize()
+    }
+  },
+  { flush: 'post' },
 )
 
 function selectSegment(segment: VideoSegment): void {
   activeSegmentId.value = segment.id
   activeSegment.value = segment
+  playbackRate.value = segment.defaultPlaybackRate ?? 1
   youtube.playSegment(segment)
-  // Apply the chapter's default rate when the user has not overridden it.
-  if (segment.defaultPlaybackRate !== undefined) {
-    playbackRate.value = segment.defaultPlaybackRate
-    youtube.applyPlaybackRate()
-  }
   emit('segment-change', segment)
 }
 
 function setLoop(enabled: boolean): void {
-  loopEnabled.value = enabled
+  youtube.setLoop(enabled)
   emit('loop-change', enabled)
 }
 
@@ -133,6 +165,14 @@ function restart(): void {
     </template>
 
     <template v-else>
+      <div
+        v-if="youtube.error.value"
+        class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+        role="alert"
+      >
+        <p class="font-semibold">Video se nepodařilo přehrát</p>
+        <p class="mt-0.5">{{ youtube.error.value }}</p>
+      </div>
       <div class="aspect-video w-full overflow-hidden rounded-xl bg-slate-900">
         <div ref="container" class="h-full w-full" role="region" aria-label="Přehrávač YouTube videa"></div>
       </div>

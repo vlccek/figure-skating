@@ -33,7 +33,7 @@ function isRecordLike(value: unknown): value is Record<string, unknown> {
 
 function parseProgressRecord(value: unknown, key: string): TrickProgress {
   if (!isRecordLike(value)) {
-    throw new Error(`Záznam „${key}“ není platný objekt progredu.`);
+    throw new Error(`Záznam „${key}“ není platný objekt progresu.`);
   }
   const { trickId, status, notes, updatedAt } = value;
   if (typeof trickId !== 'string' || trickId.length === 0) {
@@ -86,7 +86,7 @@ export function parseBackupJson(rawText: string): ProgressBackupV1 {
 
   const rawRecords = parsed['records'];
   if (!isRecordLike(rawRecords)) {
-    throw new Error('Pole „records“ zálohy musí být objekt se záznamy progredu.');
+    throw new Error('Pole „records“ zálohy musí být objekt se záznamy progresu.');
   }
 
   const records: Record<string, TrickProgress> = {};

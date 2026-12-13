@@ -1,9 +1,29 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ProgressBackupPanel from '../ProgressBackupPanel.vue'
 
 import type { TrickProgress } from '@/types'
+
+const originalCreateObjectUrl = Object.getOwnPropertyDescriptor(URL, 'createObjectURL')
+const originalRevokeObjectUrl = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL')
+
+function restoreUrlProperty(
+  key: 'createObjectURL' | 'revokeObjectURL',
+  descriptor: PropertyDescriptor | undefined,
+): void {
+  if (descriptor) {
+    Object.defineProperty(URL, key, descriptor)
+  } else {
+    Reflect.deleteProperty(URL, key)
+  }
+}
+
+afterEach(() => {
+  restoreUrlProperty('createObjectURL', originalCreateObjectUrl)
+  restoreUrlProperty('revokeObjectURL', originalRevokeObjectUrl)
+  vi.restoreAllMocks()
+})
 
 const records: Record<string, TrickProgress> = {
   'salchow-jump': {
@@ -79,6 +99,27 @@ describe('ProgressBackupPanel', () => {
     await cancel?.trigger('click');
     expect(wrapper.emitted('replace')).toBeUndefined();
     expect(wrapper.text()).not.toContain('Nahradit všechny');
+  });
+
+  it('clears pendingReplace when switching import mode to merge', async () => {
+    const wrapper = mountPanel();
+    await wrapper.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'replace')?.setValue(true);
+    await uploadFile(wrapper, validBackup());
+    expect(wrapper.text()).toContain('Nahradit všechny současné záznamy');
+
+    await wrapper.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'merge')?.setValue(true);
+    expect(wrapper.text()).not.toContain('Nahradit všechny současné záznamy');
+  });
+
+  it('clears pendingReplace at the start of handling a new file', async () => {
+    const wrapper = mountPanel();
+    await wrapper.findAll('input[type="radio"]').find((r) => (r.element as HTMLInputElement).value === 'replace')?.setValue(true);
+    await uploadFile(wrapper, validBackup());
+    expect(wrapper.text()).toContain('Nahradit všechny současné záznamy');
+
+    await uploadFile(wrapper, '{"schemaVersion": 9}');
+    expect(wrapper.text()).not.toContain('Nahradit všechny současné záznamy');
+    expect(wrapper.text()).toContain('Nepodporovaná verze zálohy');
   });
 
   it('shows an error for an invalid backup and emits nothing', async () => {

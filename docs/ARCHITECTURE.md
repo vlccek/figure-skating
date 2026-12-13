@@ -460,3 +460,126 @@ Aby se komponenty z Wave 1 daly v `T09` napojit bez úprav, musí dodržet násl
 - `vite-plugin-pwa` je nakonfigurováno s `registerType: 'prompt'`, aby se aplikace neaktualizovala agresivně uprostřed tréninku, ale nabídla uživateli banner pro obnovení (`PwaUpdatePrompt.vue`).
 - Workbox precache zahrnuje HTML/JS/CSS aplikační shell, `tricks.json` (přibalený v bundlu) a statické soubory v `public/mocap/*.json` i `public/icons/*`.
 - Navigační fallback směřuje na `index.html`, takže přímé otevření `/trick/salchow-jump` funguje i offline.
+
+
+---
+
+## 8. Rozšíření Wave 3 — 2D animace práce nohou a import 3D mocap dat (`T13`–`T20`)
+
+Ve **Wave 3** se hlavním vizuálním prvkem na detailu prvku stává **offline 2D SVG animace práce nohou** (pohled shora na stopy na ledě, vnitřní/vnější hrany, směr a zatížení bruslí pro všech 29 prvků), doplněná o **3D mocap data pro 6 skoků** (z `FS-Jump3D` / `AthletePose3D` nebo generovaných sekvencí) a s odsunutím YouTube videa do doplňkové sbalitelné sekce.
+
+### 8.1 Struktura nových složek a souborů
+
+```text
+figure-skating/
+├── THIRD_PARTY_LICENSES.md                 # Atribuce zdrojů (T18)
+├── scripts/
+│   ├── convert-h36m-mocap.ts               # CLI konvertor FS-Jump3D / AthletePose3D -> MocapClip (T18)
+│   └── __tests__/
+│       └── convert-h36m-mocap.spec.ts
+├── public/mocap/
+│   ├── waltz-jump.json                     # 3D sekvence Kadet / Waltz Jump (T18)
+│   ├── salchow.json                        # 3D sekvence Salchow (T18)
+│   ├── toe-loop.json                       # 3D sekvence Toeloop (T18)
+│   ├── loop.json                           # 3D sekvence Rittberger / Loop (T18)
+│   ├── flip.json                           # 3D sekvence Flip (T18)
+│   └── axel.json                           # 3D sekvence Axel (T18)
+└── src/
+    ├── types/
+    │   └── footwork.ts                     # Kontrakty pro 2D animace práce nohou (T13)
+    ├── components/footwork/                # Wave 3B - Agent F (T14)
+    │   ├── FootworkViewer2D.vue
+    │   ├── IceTraceSvg.vue
+    │   ├── FootworkControls.vue
+    │   ├── index.ts
+    │   └── __tests__/
+    ├── utils/
+    │   ├── footworkMath.ts                 # Interpolace pozic, úhlů a zrcadlení L/P (T14)
+    │   └── h36mAdapter.ts                  # Převod Human3.6M 17 kloubů -> MocapClip 18 kloubů (T18)
+    └── data/footwork/                      # 2D animace rozdělené podle stylu pro paralelní práci
+        ├── basics.ts                       # Wave 3B - Agent G (T15, 12 prvků)
+        ├── figure.ts                       # Wave 3B - Agent H (T16, 11 prvků)
+        ├── freestyle.ts                    # Wave 3B - Agent I (T17, 6 prvků)
+        ├── index.ts                        # Wave 3C - Sjednocení a getFootworkByTrickId (T19)
+        └── __tests__/
+```
+
+### 8.2 Schválené TypeScript kontrakty Wave 3 (`T13`)
+
+#### `src/types/footwork.ts`
+
+```typescript
+export type FootSide = 'left' | 'right';
+export type BladeEdge = 'inside' | 'outside' | 'flat' | 'toepick' | 'air';
+export type SkateDirection = 'forward' | 'backward' | 'pivot';
+
+export interface FootKeyframe {
+  /** Normalized progress along the animation (0..1). */
+  t: number;
+  /** Horizontal coordinate inside the SVG viewBox. */
+  x: number;
+  /** Vertical coordinate inside the SVG viewBox. */
+  y: number;
+  /** Blade heading angle in degrees (0 = right/+X, 90 = down/+Y). */
+  angleDeg: number;
+  edge: BladeEdge;
+  direction: SkateDirection;
+  /** True while blade touches the ice (solid trace); false when lifted/airborne (dashed). */
+  onIce: boolean;
+  /** Relative body weight on this skate (0..1). */
+  weight: number;
+}
+
+export interface FootworkPhase {
+  label: string;
+  startT: number;
+  endT: number;
+  cue: string;
+}
+
+export interface FootworkAnimation {
+  trickId: string;
+  title: string;
+  source: 'figureskating-guide' | 'original';
+  viewBox: { width: number; height: number };
+  durationSec: number;
+  loop: boolean;
+  leftFoot: FootKeyframe[];
+  rightFoot: FootKeyframe[];
+  phases: FootworkPhase[];
+  notes?: string;
+}
+```
+
+#### Rozšíření `src/types/mocap.ts` (`T13`)
+
+Rozšíření povoleného zdroje na `MocapClip.source`:
+
+```typescript
+source: 'FS-Jump3D' | 'AthletePose3D' | 'generated' | 'mock';
+```
+
+### 8.3 Veřejné API `FootworkViewer2D.vue` (`src/components/footwork/`)
+
+- **Props:**
+  - `animation: FootworkAnimation | null` — data 2D animace pro vybraný prvek.
+  - `initialSpeed?: number` — výchozí rychlost přehrávání (např. `1`).
+  - `initialMirrored?: boolean` — výchozí zrcadlení L/P pro opačný směr rotace.
+- **Emits:**
+  - `progress-change: [t: number]`
+  - `playback-change: [isPlaying: boolean]`
+  - `mirror-change: [mirrored: boolean]`
+
+### 8.4 Aktualizace priorit vizuálů v `TrickDetail.vue` (`T19`)
+
+Na detailu prvku jsou vizuály uspořádány podle důležitosti pro offline trénink na ledě:
+1. **Primární vizuál nahoře:** slot `#footwork` (*„Animace práce nohou – pohled shora“*) s `FootworkViewer2D`.
+2. **Sekundární vizuál u skoků:** slot `#viewer3d` (*„3D model skoku“*) s `JumpViewer3D` (u prvků s `mocapFile`).
+3. **Doplňkový vizuál níže (sbalitelná sekce `<details>`):** slot `#video` (*„Doplňková video ukázka – vyžaduje internet“*) se `SmartVideoPlayer`, výchozím stavem sbaleným, aby YouTube přehrávač nepřekážel jako hlavní prvek.
+
+### 8.5 Pokrytí dat ze zdrojů vs. co je potřeba doplnit
+
+- **2D z `martyn-gg/figureskating` (MIT + CC BY-SA 4.0):** hrany, překládání, obraty (`two-foot-turn`, `mohawk-turn`, `three-turn`), piruety (`two-foot-spin`, `one-foot-spin`, `sit-spin`), skoky (`bunny-hop`, `waltz-jump`, `salchow-jump`, `toe-loop-jump`, `loop-jump`, `flip-jump`, `axel-jump`), základní skluzy a `spread-eagle`.
+- **2D vlastní / generované pro naše kurikulum:** `basic-stance-fall`, `marching-gliding`, `snowplow-stop`, `t-stop`, `hockey-stop`, `crazylegs`, `freestyle-360-jump`, `hydroblade`, `knee-slide-spinout`.
+- **3D z `FS-Jump3D` / `AthletePose3D` (CC BY-NC, Human3.6M 17 kloubů):** reálná data pro 5 skoků (`salchow-jump`, `toe-loop-jump`, `loop-jump`, `flip-jump`, `axel-jump`).
+- **3D doplněné / generované jinými modely:** `waltz-jump` (v `T18`), plus výhledově piruety a freestyle prvky; uživatel si navíc v `T20` může do prohlížeče nahrát vlastní stažený nebo vygenerovaný Human3.6M / FS-Jump3D JSON.

@@ -33,7 +33,5 @@ export default defineConfig({
       },
     },
     include: ['src/**/*.{test,spec}.ts'],
-    // TODO: remove `passWithNoTests` once Wave 0 tasks (T02+) add the first real tests.
-    passWithNoTests: true,
   },
 })

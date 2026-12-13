@@ -36,6 +36,8 @@ const isPlaying = ref(false)
 const speed = ref(props.initialSpeed)
 const currentFrame = ref(0)
 const resetSignal = ref(0)
+const viewMode = ref<'figure' | 'skeleton'>('figure')
+const followSkater = ref(true)
 
 const customClip = ref<MocapClip | null>(null)
 const customError = ref<string | null>(null)
@@ -212,7 +214,78 @@ function restoreDefaultClip(): void {
     </div>
 
     <template v-else>
-      <SkeletonCanvas :clip="effectiveClip" :current-frame="currentFrame" :reset-signal="resetSignal" />
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <div
+            class="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-800/80"
+            role="group"
+            aria-label="Režim zobrazení 3D modelu"
+          >
+            <button
+              type="button"
+              class="px-2.5 py-1 font-medium transition"
+              :class="viewMode === 'figure' ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              :aria-pressed="viewMode === 'figure'"
+              @click="viewMode = 'figure'"
+            >
+              Postava
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 font-medium transition"
+              :class="viewMode === 'skeleton' ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              :aria-pressed="viewMode === 'skeleton'"
+              @click="viewMode = 'skeleton'"
+            >
+              Kostra
+            </button>
+          </div>
+
+          <div
+            class="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-800/80"
+            role="group"
+            aria-label="Režim kamery a ledu"
+          >
+            <button
+              type="button"
+              class="px-2.5 py-1 font-medium transition"
+              :class="followSkater ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              :aria-pressed="followSkater"
+              @click="followSkater = true"
+            >
+              Sledovat bruslaře
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 font-medium transition"
+              :class="!followSkater ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              :aria-pressed="!followSkater"
+              @click="followSkater = false"
+            >
+              Statický led
+            </button>
+          </div>
+        </div>
+
+        <div v-if="viewMode === 'figure'" class="flex items-center gap-3 text-[11px] text-slate-300">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-full bg-sky-500" aria-hidden="true" />
+            Levá brusle
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-full bg-orange-600" aria-hidden="true" />
+            Pravá brusle
+          </span>
+        </div>
+      </div>
+
+      <SkeletonCanvas
+        :clip="effectiveClip"
+        :current-frame="currentFrame"
+        :reset-signal="resetSignal"
+        :view-mode="viewMode"
+        :follow-skater="followSkater"
+      />
       <MocapControls
         :is-playing="isPlaying"
         :current-frame="currentFrame"

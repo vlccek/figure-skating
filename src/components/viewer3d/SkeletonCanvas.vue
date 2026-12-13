@@ -5,19 +5,29 @@ import { TresCanvas } from '@tresjs/core'
 
 import type { MocapClip } from '@/types'
 
+import IceRinkEnvironment from './IceRinkEnvironment.vue'
 import SkeletonRig from './SkeletonRig.vue'
 
 /**
- * WebGL canvas hosting the 3D scene: ice reference grid, lighting, orbit
- * camera (`OrbitControls` targeting the skater's center of mass) and the
- * animated skeleton rig.
+ * WebGL canvas hosting the 3D scene: indoor ice rink surroundings, lighting,
+ * orbit camera (`OrbitControls` targeting the skater's center of mass) and
+ * the animated 3D skater / wireframe skeleton rig.
  */
-const props = defineProps<{
-  clip: MocapClip
-  currentFrame: number
-  /** Increment to reset the orbit camera to its initial position. */
-  resetSignal?: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    clip: MocapClip
+    currentFrame: number
+    /** Increment to reset the orbit camera to its initial position. */
+    resetSignal?: number
+    viewMode?: 'figure' | 'skeleton'
+    followSkater?: boolean
+  }>(),
+  {
+    resetSignal: 0,
+    viewMode: 'figure',
+    followSkater: true,
+  },
+)
 
 interface OrbitControlsInstance {
   object: {
@@ -62,21 +72,24 @@ watch(
         :enable-damping="true"
         :damping-factor="0.08"
         :min-distance="1"
-        :max-distance="12"
+        :max-distance="16"
         :max-polar-angle="Math.PI / 1.9"
       />
-      <TresAmbientLight :intensity="0.65" />
-      <TresDirectionalLight :position="[3, 6, 4]" :intensity="1.1" />
-      <!-- Ice plane reference: grid lying exactly on y = 0 -->
-      <TresGridHelper :args="[10, 20, '#334155', '#1e293b']" :position-y="0" />
-      <TresMesh
-        :position-y="-0.002"
-        :rotation-x="-Math.PI / 2"
-      >
-        <TresPlaneGeometry :args="[10, 10]" />
-        <TresMeshBasicMaterial color="#0b1220" :transparent="true" :opacity="0.85" />
-      </TresMesh>
-      <SkeletonRig :clip="clip" :current-frame="currentFrame" />
+      <TresAmbientLight :intensity="0.45" />
+      <TresHemisphereLight :args="['#e0f2fe', '#334155', 0.85]" />
+      <TresDirectionalLight :position="[5, 10, 6]" :intensity="1.2" color="#ffffff" />
+      <TresDirectionalLight :position="[-6, 7, -5]" :intensity="0.55" color="#bae6fd" />
+      <IceRinkEnvironment
+        :clip="clip"
+        :current-frame="currentFrame"
+        :follow-skater="followSkater"
+      />
+      <SkeletonRig
+        :clip="clip"
+        :current-frame="currentFrame"
+        :view-mode="viewMode"
+        :follow-skater="followSkater"
+      />
     </TresCanvas>
   </div>
 </template>

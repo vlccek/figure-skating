@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick, shallowRef } from 'vue'
 
+import IceRinkEnvironment from '../IceRinkEnvironment.vue'
 import JumpViewer3D from '../JumpViewer3D.vue'
 import MocapControls from '../MocapControls.vue'
 import SkeletonCanvas from '../SkeletonCanvas.vue'
@@ -311,11 +312,9 @@ describe('SkeletonCanvas – camera reset & sized container', () => {
           TresCanvas: { template: '<div><slot /></div>' },
           TresPerspectiveCamera: true,
           TresAmbientLight: true,
+          TresHemisphereLight: true,
           TresDirectionalLight: true,
-          TresGridHelper: true,
-          TresMesh: true,
-          TresPlaneGeometry: true,
-          TresMeshBasicMaterial: true,
+          IceRinkEnvironment: true,
           SkeletonRig: true,
           OrbitControls: OrbitControlsStub,
         },
@@ -373,5 +372,152 @@ describe('SkeletonRig – lifecycle & guards', () => {
 
     w.unmount()
     expect(disposeSpy).toHaveBeenCalledTimes(1)
+  });
+
+  it('toggles visibility between figure and skeleton groups and switches world vs recentered follow coordinates', async () => {
+    const addedToRoot: THREE.Object3D[] = []
+    const originalAdd = THREE.Group.prototype.add
+    vi.spyOn(THREE.Group.prototype, 'add').mockImplementation(function (this: THREE.Group, ...objects: THREE.Object3D[]) {
+      if (this.children.length === 0 && objects.length === 2 && objects.every((o) => o instanceof THREE.Group)) {
+        addedToRoot.push(...objects)
+      }
+      return originalAdd.apply(this, objects)
+    })
+
+    const clip = buildClip()
+    clip.frames.forEach((frame, idx) => {
+      const shiftX = idx * 0.4
+      const shiftZ = idx * -0.25
+      for (const joint of Object.values(frame.joints)) {
+        joint.x += shiftX
+        joint.z += shiftZ
+      }
+    })
+
+    const w = mount(SkeletonRig, {
+      props: { clip, currentFrame: 5, viewMode: 'figure', followSkater: true },
+    })
+
+    const skeletonGroup = addedToRoot[0] as THREE.Group | undefined
+    const figureGroup = addedToRoot[1] as THREE.Group | undefined
+    expect(skeletonGroup).toBeDefined()
+    expect(figureGroup).toBeDefined()
+    expect(figureGroup?.visible).toBe(true)
+    expect(skeletonGroup?.visible).toBe(false)
+
+    // In follow mode, torsoGroup inside figureGroup stays recentered near XZ (0, 0).
+    const torsoGroup = figureGroup?.children.find((child): child is THREE.Group => child instanceof THREE.Group)
+    expect(torsoGroup).toBeDefined()
+    expect(torsoGroup?.position.x).toBeCloseTo(0, 4)
+    expect(torsoGroup?.position.z).toBeCloseTo(0, 4)
+
+    // Switching to world coordinates moves the skater to frame 5 pelvis position (2.0, -1.25).
+    await w.setProps({ followSkater: false })
+    expect(torsoGroup?.position.x).toBeCloseTo(2.0, 4)
+    expect(torsoGroup?.position.z).toBeCloseTo(-1.25, 4)
+
+    // Toggling to wireframe skeleton hides figureGroup and shows skeletonGroup.
+    await w.setProps({ viewMode: 'skeleton' })
+    expect(figureGroup?.visible).toBe(false)
+    expect(skeletonGroup?.visible).toBe(true)
+
+    w.unmount()
+  });
+});
+
+describe('JumpViewer3D – view mode and camera follow toggles', () => {
+  it('toggles between Postava/Kostra and Sledovat bruslaře/Statický led and passes props to SkeletonCanvas', async () => {
+    const w = mountViewer()
+    const canvas = w.findComponent(SkeletonCanvas)
+    expect(canvas.exists()).toBe(true)
+    expect(canvas.props('viewMode')).toBe('figure')
+    expect(canvas.props('followSkater')).toBe(true)
+
+    const skeletonBtn = w.findAll('button').find((b) => b.text().trim() === 'Kostra')
+    const figureBtn = w.findAll('button').find((b) => b.text().trim() === 'Postava')
+    const followBtn = w.findAll('button').find((b) => b.text().trim() === 'Sledovat bruslaře')
+    const staticBtn = w.findAll('button').find((b) => b.text().trim() === 'Statický led')
+
+    expect(figureBtn?.attributes('aria-pressed')).toBe('true')
+    expect(skeletonBtn?.attributes('aria-pressed')).toBe('false')
+    expect(followBtn?.attributes('aria-pressed')).toBe('true')
+    expect(staticBtn?.attributes('aria-pressed')).toBe('false')
+
+    await skeletonBtn?.trigger('click')
+    expect(skeletonBtn?.attributes('aria-pressed')).toBe('true')
+    expect(figureBtn?.attributes('aria-pressed')).toBe('false')
+    expect(canvas.props('viewMode')).toBe('skeleton')
+
+    await staticBtn?.trigger('click')
+    expect(staticBtn?.attributes('aria-pressed')).toBe('true')
+    expect(followBtn?.attributes('aria-pressed')).toBe('false')
+    expect(canvas.props('followSkater')).toBe(false)
+  });
+});
+
+describe('IceRinkEnvironment – moving rink, blade trails & disposal', () => {
+  it('translates rinkGroup opposite pelvis in follow mode, builds progressive trails and disposes GPU resources', async () => {
+    const addedObjects: THREE.Object3D[] = []
+    const originalAdd = THREE.Group.prototype.add
+    vi.spyOn(THREE.Group.prototype, 'add').mockImplementation(function (this: THREE.Group, ...objects: THREE.Object3D[]) {
+      addedObjects.push(...objects)
+      return originalAdd.apply(this, objects)
+    })
+    const instancedDisposeSpy = vi.spyOn(THREE.InstancedMesh.prototype, 'dispose')
+    const geometryDisposeSpy = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose')
+    const materialDisposeSpy = vi.spyOn(THREE.Material.prototype, 'dispose')
+
+    const clip = buildClip()
+    clip.frames.forEach((frame, idx) => {
+      const dx = idx * 0.25
+      const dz = idx * 0.15
+      for (const joint of Object.values(frame.joints)) {
+        joint.x += dx
+        joint.z += dz
+      }
+    })
+
+    const w = mount(IceRinkEnvironment, {
+      props: { clip, currentFrame: 4, followSkater: true, showTrails: true },
+    })
+
+    const trailLines = Array.from(
+      new Set(
+        addedObjects.filter(
+          (obj): obj is THREE.LineSegments =>
+            obj instanceof THREE.LineSegments && !(obj instanceof THREE.GridHelper),
+        ),
+      ),
+    )
+    expect(trailLines.length).toBe(2)
+    expect(trailLines.every((l) => l.frustumCulled === false)).toBe(true)
+
+    const leftLine = trailLines.find((l) => l.name === 'left-blade-trail') ?? trailLines[0]
+    const rinkGroup = leftLine?.parent as THREE.Group | null
+    expect(rinkGroup).not.toBeNull()
+
+    // At frame 4, pelvis shifted by (+1.0, +0.6), so rink shifts by (-1.0, 0, -0.6).
+    expect(rinkGroup?.position.x).toBeCloseTo(-1.0, 4)
+    expect(rinkGroup?.position.y).toBe(0)
+    expect(rinkGroup?.position.z).toBeCloseTo(-0.6, 4)
+
+    // Progressive blade trail drawRange grows with frame index.
+    expect(leftLine?.geometry.drawRange.count).toBe(8)
+
+    await w.setProps({ currentFrame: 1 })
+    expect(leftLine?.geometry.drawRange.count).toBe(2)
+
+    await w.setProps({ followSkater: false })
+    expect(rinkGroup?.position.x).toBe(0)
+    expect(rinkGroup?.position.y).toBe(0)
+    expect(rinkGroup?.position.z).toBe(0)
+
+    await w.setProps({ showTrails: false })
+    expect(trailLines.every((l) => l.visible === false)).toBe(true)
+
+    w.unmount()
+    expect(instancedDisposeSpy).toHaveBeenCalledTimes(3)
+    expect(geometryDisposeSpy).toHaveBeenCalled()
+    expect(materialDisposeSpy).toHaveBeenCalled()
   });
 });

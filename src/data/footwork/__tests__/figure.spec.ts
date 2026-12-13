@@ -17,6 +17,9 @@ const EXPECTED_FIGURE_IDS = [
   'flip-jump',
   'axel-jump',
   'sit-spin',
+  'bracket-turn',
+  'rocker-turn',
+  'counter-turn',
 ] as const;
 
 const JUMP_IDS = [
@@ -80,7 +83,7 @@ function getAllAnimations(): [string, FootworkAnimation][] {
 }
 
 describe('FIGURE_FOOTWORK_ANIMATIONS (figure 2D footwork data)', () => {
-  it('covers all 11 figure trick IDs from curriculum tricks.json', () => {
+  it('covers all 14 figure trick IDs from curriculum tricks.json', () => {
     const curriculumFigureIds = tricks
       .filter((t) => t.style === 'figure')
       .map((t) => t.id)
@@ -89,7 +92,7 @@ describe('FIGURE_FOOTWORK_ANIMATIONS (figure 2D footwork data)', () => {
     const actualIds = Object.keys(FIGURE_FOOTWORK_ANIMATIONS).sort();
     expect(actualIds).toEqual([...EXPECTED_FIGURE_IDS].sort());
     expect(actualIds).toEqual(curriculumFigureIds);
-    expect(actualIds).toHaveLength(11);
+    expect(actualIds).toHaveLength(14);
   });
 
   it('has valid metadata, viewBox, duration, attribution, and loop flag for every animation', () => {

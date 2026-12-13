@@ -18,15 +18,15 @@ describe('curriculum flow', () => {
     const { wrapper, router } = await mountApp('/')
     await flushPromises()
 
-    // All 41 tricks (29 core + 12 FSIKS) are rendered on the home view.
-    expect(curriculumCards(wrapper).length).toBe(41)
+    // All 44 tricks (29 core + 3 turns + 12 FSIKS) are rendered on the home view.
+    expect(curriculumCards(wrapper).length).toBe(44)
 
-    // Enable "Pouze s 3D modelem" → 6 jump tricks remain.
+    // Enable "Pouze s 3D modelem" → 21 tricks with real 3D models remain.
     const only3d = wrapper.findAll('label').find((label) => label.text().includes('Pouze s 3D modelem'))
     await only3d?.find('input').setValue(true)
     await flushPromises()
     const filtered = curriculumCards(wrapper)
-    expect(filtered.length).toBe(6)
+    expect(filtered.length).toBe(21)
     const salchowCard = filtered.find((card) => card.text().includes('Salchow'))
     expect(salchowCard).toBeDefined()
 
@@ -38,9 +38,9 @@ describe('curriculum flow', () => {
     expect(wrapper.text()).toContain('Zrcadlit L/P')
     expect(wrapper.find('details').exists()).toBe(false)
 
-    // The mocap file is fetched and parsed; the 3D controls are shown (WebGL canvas is stubbed).
+    // The real FS-Jump3D mocap file (101 frames) is fetched and parsed; the 3D controls are shown.
     await vi.waitFor(() => {
-      if (!wrapper.text().includes('Snímek 0 / 89')) throw new Error('mocap not loaded yet')
+      if (!wrapper.text().includes('Snímek 0 / 100')) throw new Error('mocap not loaded yet')
     })
     expect(wrapper.text()).toContain('Odraz')
     expect(wrapper.text()).toContain('Dopad')
@@ -82,7 +82,7 @@ describe('curriculum flow', () => {
     await flushPromises()
     const marchingCard = curriculumCards(app.wrapper).find((card) => card.text().includes('Chůze na ledě'))
     expect(marchingCard?.text()).not.toContain('Vyžaduje prerekvizity')
-    expect(app.wrapper.text()).toContain('1 / 41 prvků')
+    expect(app.wrapper.text()).toContain('1 / 44 prvků')
 
     await app.router.push('/trick/basic-stance-fall')
     await waitForRoute(app.router, '/trick/basic-stance-fall')
@@ -100,7 +100,7 @@ describe('curriculum flow', () => {
 
     await wrapper.findAll('button').find((button) => button.text().includes('Zpět na kurikulum'))?.trigger('click')
     await waitForRoute(router, '/')
-    expect(curriculumCards(wrapper).length).toBe(41)
+    expect(curriculumCards(wrapper).length).toBe(44)
     wrapper.unmount()
   })
 })

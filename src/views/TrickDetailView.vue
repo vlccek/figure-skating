@@ -25,6 +25,14 @@ const progressStore = useProgressStore()
 const trickId = computed(() => String(route.params.id ?? ''))
 const trick = computed(() => getTrickById(trickId.value))
 const footworkAnimation = computed(() => getFootworkByTrickId(trickId.value) ?? null)
+const resolvedPreviewImage = computed(() => {
+  const path = trick.value?.previewImage
+  if (!path) return null
+  const normalizedBase = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`
+  return path.startsWith('/') ? `${normalizedBase}${path.slice(1)}` : `${normalizedBase}${path}`
+})
 const progress = computed(() => progressStore.getTrickProgress(trickId.value))
 const isUnlocked = computed(() => progressStore.isTrickUnlocked(trickId.value))
 const prerequisiteTricks = computed(() =>
@@ -157,6 +165,19 @@ function goBack(): void {
     </template>
     <template #viewer3d>
       <JumpViewer3D :clip="mocapClip" :loading="mocapLoading" :error="mocapError" />
+    </template>
+    <template v-if="resolvedPreviewImage" #preview>
+      <figure class="overflow-hidden rounded-xl border border-slate-200 bg-slate-950 p-2 shadow-sm">
+        <img
+          :src="resolvedPreviewImage"
+          :alt="`Animovaná ukázka prvku ${trick.name}`"
+          loading="lazy"
+          class="mx-auto max-h-72 w-full rounded-lg object-contain"
+        />
+        <figcaption class="mt-1.5 text-center text-xs text-slate-400">
+          Zdroj: Nagyerdei Korisok – FSIKS Tricktionary
+        </figcaption>
+      </figure>
     </template>
     <template v-if="trick.videoSegments.length > 0" #video>
       <SmartVideoPlayer :key="trick.id" :segments="trick.videoSegments" :is-online="isOnline" />

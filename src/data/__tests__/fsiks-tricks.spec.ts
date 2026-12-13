@@ -145,6 +145,7 @@ const ALLOWED_TRICK_KEYS = new Set<string>([
   'tips',
   'commonMistakes',
   'videoSegments',
+  'previewImage',
 ]);
 const ALLOWED_MISTAKE_KEYS = new Set<string>(['mistake', 'cause', 'fix']);
 
@@ -214,6 +215,7 @@ describe('FSIKS Tricktionary curriculum data (fsiks-tricks.json)', () => {
       }
 
       expect(trick.mocapFile).toBeUndefined();
+      expect(trick.previewImage).toBe(`/previews/${trick.id}.webp`);
     }
   });
 

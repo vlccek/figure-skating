@@ -110,12 +110,29 @@ const STATUS_LABELS: Record<ProgressStatus, string> = {
           </slot>
         </section>
 
-        <section v-if="trick.mocapFile" aria-label="3D model skoku">
-          <h2 class="mb-2 text-lg font-semibold text-slate-900">3D model skoku</h2>
+        <section v-if="trick.mocapFile" aria-label="Interaktivní 3D model">
+          <h2 class="mb-2 text-lg font-semibold text-slate-900">Interaktivní 3D model</h2>
           <slot name="viewer3d">
             <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
               3D přehrávač není v tomto zobrazení připojen.
             </p>
+          </slot>
+        </section>
+
+        <section v-if="trick.previewImage" aria-label="Reálná ukázka prvku">
+          <h2 class="mb-2 text-lg font-semibold text-slate-900">Reálná ukázka prvku (FSIKS)</h2>
+          <slot name="preview">
+            <figure class="overflow-hidden rounded-xl border border-slate-200 bg-slate-950 p-2 shadow-sm">
+              <img
+                :src="trick.previewImage"
+                :alt="`Animovaná ukázka prvku ${trick.name}`"
+                loading="lazy"
+                class="mx-auto max-h-72 w-full rounded-lg object-contain"
+              />
+              <figcaption class="mt-1.5 text-center text-xs text-slate-400">
+                Zdroj: Nagyerdei Korisok – FSIKS Tricktionary
+              </figcaption>
+            </figure>
           </slot>
         </section>
       </div>

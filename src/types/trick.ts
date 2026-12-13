@@ -50,4 +50,6 @@ export interface Trick {
   videoSegments: VideoSegment[];
   /** Path to a motion-capture JSON in `public/` (e.g. `/mocap/salchow-mock.json`); omit when no 3D data exists. */
   mocapFile?: string;
+  /** Optional path to a compressed animated preview image in `public/` (e.g. `/previews/cantilever.webp`). */
+  previewImage?: string;
 }

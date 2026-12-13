@@ -56,8 +56,8 @@ export interface MocapKeyEvents {
 export interface MocapClip {
   id: string;
   trickId: string;
-  /** Origin of the data (real dataset export, generated biomechanics, or mock). */
-  source: 'FS-Jump3D' | 'AthletePose3D' | 'generated' | 'mock';
+  /** Origin of the data (real dataset export, coach-verified guide, generated biomechanics, or mock). */
+  source: 'FS-Jump3D' | 'AthletePose3D' | 'figureskating-guide' | 'generated' | 'mock';
   /** Frames per second of `frames` (typically 60 or 120). */
   fps: number;
   /** Coordinate system of the raw data; normalization converts `z-up` to `y-up`. */

@@ -7,7 +7,10 @@
     "style": "freestyle",
     "level": 1,
     "skateType": "both",
-    "prerequisites": ["two-foot-turn", "snowplow-stop"],
+    "prerequisites": [
+      "two-foot-turn",
+      "snowplow-stop"
+    ],
     "steps": [
       "Rozjeď se vpřed v mírně pokrčeném postoji s rukama před tělem a pohledem před sebe.",
       "Před odrazem lehce natoč ramena a hlavu do směru rotace, kolena hlouběji pokrč a přenes váhu na bříška bruslí.",
@@ -32,7 +35,8 @@
         "fix": "Před každým skokem vědomě sniž těžiště a po dopadu zůstaň chvíli v hlubším podřepu se skluzem vzad."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/freestyle-180-jump.webp"
   },
   {
     "id": "x-stop",
@@ -42,7 +46,10 @@
     "style": "freestyle",
     "level": 1,
     "skateType": "both",
-    "prerequisites": ["hockey-stop", "t-stop"],
+    "prerequisites": [
+      "hockey-stop",
+      "t-stop"
+    ],
     "steps": [
       "Rozjeď se vpřed a přenes většinu váhy na zadní (stojnou) nohu s pokrčeným kolenem.",
       "Přední nohu předsaď křížem před stojnou nohu a polož ji vnitřní hranou šikmo proti směru jízdy.",
@@ -66,7 +73,8 @@
         "fix": "Vědomě zatlač kotník přední nohy směrem k ledu, aby vnitřní hrana jasně seškrabovala led."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/x-stop.webp"
   },
   {
     "id": "grapevine",
@@ -76,7 +84,10 @@
     "style": "freestyle",
     "level": 2,
     "skateType": "both",
-    "prerequisites": ["two-foot-turn", "mohawk-turn"],
+    "prerequisites": [
+      "two-foot-turn",
+      "mohawk-turn"
+    ],
     "steps": [
       "Rozjeď se bokem s mírně pokrčenými koleny a pažemi uvolněnými pro rovnováhu.",
       "Zadní nohu překřiž před stojnou nohou, přenes na ni váhu a otevři kyčle do směru pohybu.",
@@ -99,7 +110,8 @@
         "fix": "Drž pohled i hrudník jedním směrem podél dráhy a nech pod nimi pracovat pouze pánev."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/grapevine.webp"
   },
   {
     "id": "compass-spin",
@@ -109,7 +121,10 @@
     "style": "freestyle",
     "level": 2,
     "skateType": "both",
-    "prerequisites": ["forward-edges", "two-foot-spin"],
+    "prerequisites": [
+      "forward-edges",
+      "two-foot-spin"
+    ],
     "steps": [
       "Najeď mírným obloukem, pokrč středovou (pivotovou) nohu a opři ji pevně do ledu na špičce nebo bříšku.",
       "Druhou nohu natáhni do strany a veď ji po vnitřní hraně v pevném kruhu kolem stojné nohy.",
@@ -132,7 +147,8 @@
         "fix": "Nakloň vnější brusli mírně na vnitřní hranu a veď pohyb plynule dopředu ze stehna."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/compass-spin.webp"
   },
   {
     "id": "infinity-8",
@@ -142,7 +158,10 @@
     "style": "freestyle",
     "level": 2,
     "skateType": "both",
-    "prerequisites": ["forward-edges", "mohawk-turn"],
+    "prerequisites": [
+      "forward-edges",
+      "mohawk-turn"
+    ],
     "steps": [
       "Rozjeď se po první smyčce osmičky v hlubokém pokrčení a nech hrany vést čistý oblouk.",
       "Ve středu křížení přenes váhu plynulým přechodem přes plochu na opačnou hranu nebo přehoď nohy bez ztráty rychlosti.",
@@ -165,7 +184,8 @@
         "fix": "Ve středu osmičky srovnej trup nad brusle a teprve pak nakloň celé tělo do nového oblouku."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/infinity-8.webp"
   },
   {
     "id": "triangle-spin",
@@ -175,7 +195,10 @@
     "style": "freestyle",
     "level": 2,
     "skateType": "both",
-    "prerequisites": ["two-foot-spin", "mohawk-turn"],
+    "prerequisites": [
+      "two-foot-spin",
+      "mohawk-turn"
+    ],
     "steps": [
       "Z pomalého nájezdu vykroč do prvního bodu trojúhelníku na bříško přední nohy a začni rotaci tělem.",
       "Přenes váhu přes druhý krok na druhou nohu tak, aby stopy na ledě tvořily těsný trojúhelník.",
@@ -198,7 +221,8 @@
         "fix": "Odlehčuj patu při každém kroku a veď otočení nad přední částí chodidla."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/triangle-spin.webp"
   },
   {
     "id": "pendulum-footwork",
@@ -208,7 +232,10 @@
     "style": "freestyle",
     "level": 2,
     "skateType": "both",
-    "prerequisites": ["mohawk-turn", "crazylegs"],
+    "prerequisites": [
+      "mohawk-turn",
+      "crazylegs"
+    ],
     "steps": [
       "Rozjeď se vpřed nebo bokem do plynulého skluzu s rozkročenýma nohama a pokrčenými koleny.",
       "Přenes váhu na jednu nohu, zatímco druhá noha se kyvadlově odlehčí a vyhoupne obloučkem kolem stojné nohy.",
@@ -231,7 +258,8 @@
         "fix": "Zvedni hlavu, dívej se několik metrů před sebe a drž záda vzpřímená."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/pendulum-footwork.webp"
   },
   {
     "id": "cantilever",
@@ -241,7 +269,10 @@
     "style": "freestyle",
     "level": 3,
     "skateType": "both",
-    "prerequisites": ["spread-eagle", "hydroblade"],
+    "prerequisites": [
+      "spread-eagle",
+      "hydroblade"
+    ],
     "steps": [
       "Najeď čistou rychlostí do širokého vnitřního spread eaglu s koleny pokrčenými hluboko do stran.",
       "Zpevni střed těla a postupně spouštěj záda dozadu, zatímco kolena tlačíš vpřed nad špičky bruslí.",
@@ -265,7 +296,8 @@
         "fix": "Zvol mírně užší rozkročení a aktivně stlačuj vnitřní hrany k ledu po celou dobu skluzu."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/cantilever.webp"
   },
   {
     "id": "bootslide",
@@ -275,7 +307,10 @@
     "style": "freestyle",
     "level": 3,
     "skateType": "hockey",
-    "prerequisites": ["hockey-stop", "knee-slide-spinout"],
+    "prerequisites": [
+      "hockey-stop",
+      "knee-slide-spinout"
+    ],
     "steps": [
       "Naber kontrolovanou rychlost a sniž těžiště hlubokým pokrčením kolen před zahájením skluzu.",
       "Zadní nohu nakloň extrémně na bok boty nebo ji natáhni přes patu tak, aby po ledě klouzala část skeletu místo ostré hrany.",
@@ -299,7 +334,8 @@
         "fix": "Drž zhruba 70 % váhy na stabilizační noze a botou po ledě jen lehce klouzej."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/bootslide.webp"
   },
   {
     "id": "450-stop",
@@ -309,7 +345,10 @@
     "style": "freestyle",
     "level": 3,
     "skateType": "both",
-    "prerequisites": ["hockey-stop", "freestyle-360-jump"],
+    "prerequisites": [
+      "hockey-stop",
+      "freestyle-360-jump"
+    ],
     "steps": [
       "Rozjeď se v kontrolované rychlosti jako na 360° skok a připrav ramena k rotaci.",
       "Odraz se ze dvou nohou, ve vzduchu sbal paže a protoč plných 360°.",
@@ -333,7 +372,8 @@
         "fix": "Trénuj samostatně 180° skok do okamžité brzdy (270° Stop) a teprve pak přidej plnou otáčku."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/450-stop.webp"
   },
   {
     "id": "freestyle-540-jump",
@@ -343,7 +383,9 @@
     "style": "freestyle",
     "level": 3,
     "skateType": "both",
-    "prerequisites": ["freestyle-360-jump"],
+    "prerequisites": [
+      "freestyle-360-jump"
+    ],
     "steps": [
       "Rozjeď se vpřed v dobré rychlosti, sniž těžiště do pokrčených kolen a lehce předtoč ramena před odrazem.",
       "Silně se odraz z obou nohou vzhůru — výška skoku je klíčem pro dodatečnou půlotáčku.",
@@ -367,7 +409,8 @@
         "fix": "Drž bradu rovně, pohled na horizontu při odrazu a trénuj vysoký 360° skok s pauzou nahoře."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/freestyle-540-jump.webp"
   },
   {
     "id": "butterfly-kick-ice",
@@ -377,7 +420,10 @@
     "style": "freestyle",
     "level": 3,
     "skateType": "both",
-    "prerequisites": ["freestyle-360-jump", "crazylegs"],
+    "prerequisites": [
+      "freestyle-360-jump",
+      "crazylegs"
+    ],
     "steps": [
       "Najeď mírným obloukem a sniž trup do hlubokého předklonu (tzv. U-dip) pro nabrání švihu.",
       "Zvedni hruď prudce vzhůru a současně vyšvihni zadní nohu co nejvýše za tělem.",
@@ -402,6 +448,7 @@
         "fix": "Soustřeď se na včasné přitažení odrazové nohy a cílený dopad nejprve na první švihovou nohu."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/butterfly-kick-ice.webp"
   }
 ]

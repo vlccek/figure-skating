@@ -170,6 +170,10 @@ describe('parseMocapClip', () => {
     ap3d.source = 'AthletePose3D';
     expect(parseMocapClip(ap3d).source).toBe('AthletePose3D');
 
+    const guide = readMockClip();
+    guide.source = 'figureskating-guide';
+    expect(parseMocapClip(guide).source).toBe('figureskating-guide');
+
     // Minimal 3-frame raw H36M [frame][17][3] in millimeters (z-up)
     const makePose = (zOffset: number) => [
       [0, 0, 950 + zOffset], // Hip

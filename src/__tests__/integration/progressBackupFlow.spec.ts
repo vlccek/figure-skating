@@ -73,7 +73,7 @@ describe('progress backup flow', () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
 
     const { wrapper } = await openProgressWithRecords(INITIAL)
-    expect(wrapper.text()).toContain('2 / 41 prvků')
+    expect(wrapper.text()).toContain('2 / 44 prvků')
     expect(wrapper.text()).toContain('(3 záznamů)')
 
     // Export: capture the actual Blob passed to URL.createObjectURL and verify its payload.
@@ -88,7 +88,7 @@ describe('progress backup flow', () => {
     await wrapper.findAll('button').find((b) => b.text().includes('Smazat veškerý'))?.trigger('click')
     await wrapper.findAll('button').find((b) => b.text().includes('Ano, smazat'))?.trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('0 / 41 prvků')
+    expect(wrapper.text()).toContain('0 / 44 prvků')
     expect(wrapper.text()).toContain('(0 záznamů)')
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe('{}')
 
@@ -99,14 +99,14 @@ describe('progress backup flow', () => {
     expect(wrapper.text()).toContain('(0 záznamů)')
     await wrapper.findAll('button').find((b) => b.text().includes('Ano, nahradit'))?.trigger('click')
     await flushPromises()
-    expect(wrapper.text()).toContain('2 / 41 prvků')
+    expect(wrapper.text()).toContain('2 / 44 prvků')
     expect(wrapper.text()).toContain('(3 záznamů)')
     expect(wrapper.text()).toContain('Nahrazeno 3 záznamy')
 
     // Persisted: a fresh app instance sees the restored records and notes without overwriting localStorage.
     wrapper.unmount()
     const restored = await openProgressWithRecords(null)
-    expect(restored.wrapper.text()).toContain('2 / 41 prvků')
+    expect(restored.wrapper.text()).toContain('2 / 44 prvků')
     expect(restored.wrapper.text()).toContain('(3 záznamů)')
 
     await restored.router.push('/trick/salchow-jump')
@@ -133,7 +133,7 @@ describe('progress backup flow', () => {
     expect(stored['t-stop']).toEqual(INITIAL['t-stop'])
     expect(stored['waltz-jump']?.notes).toBe('z importu')
     expect(Object.keys(stored)).toHaveLength(4)
-    expect(wrapper.text()).toContain('3 / 41 prvků')
+    expect(wrapper.text()).toContain('3 / 44 prvků')
     expect(wrapper.text()).toContain('(4 záznamů)')
     wrapper.unmount()
   })
@@ -142,7 +142,7 @@ describe('progress backup flow', () => {
     const { wrapper } = await openProgressWithRecords(INITIAL)
     await uploadBackup(wrapper, '{"schemaVersion": 1, "app": "someone-else", "records": {}}')
     expect(wrapper.text()).toContain('není záloha aplikace')
-    expect(wrapper.text()).toContain('2 / 41 prvků')
+    expect(wrapper.text()).toContain('2 / 44 prvků')
     expect(wrapper.text()).toContain('(3 záznamů)')
     expect(window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toContain('salchow-jump')
     wrapper.unmount()

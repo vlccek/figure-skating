@@ -202,11 +202,12 @@ export function parseMocapClip(
   if (
     source !== 'FS-Jump3D' &&
     source !== 'AthletePose3D' &&
+    source !== 'figureskating-guide' &&
     source !== 'generated' &&
     source !== 'mock'
   ) {
     throw new MocapParseError(
-      'Mocap klip má neznámý „source“ (očekáváno „FS-Jump3D“, „AthletePose3D“, „generated“ nebo „mock“).',
+      'Mocap klip má neznámý „source“ (očekáváno „FS-Jump3D“, „AthletePose3D“, „figureskating-guide“, „generated“ nebo „mock“).',
     );
   }
 

@@ -37,8 +37,22 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Application shell + public assets (icons, mocap/*.json).
+        // Application shell + public assets (icons, mocap/*.json); cache WebP previews on demand.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
+        globIgnores: ['previews/**'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/previews\/.*\.webp$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'trick-previews',
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
         // Deep links like /trick/salchow-jump must work offline.
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/sw\.js$/, /^\/workbox-/],

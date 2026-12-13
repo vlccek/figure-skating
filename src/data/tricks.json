@@ -64,7 +64,8 @@
         "fix": "Před skluzem se ujisti, že váha sedí nad bříšky bruslí, a trup drž vzpřímený."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/marching-gliding.json"
   },
   {
     "id": "forward-swizzles",
@@ -99,7 +100,8 @@
         "fix": "Cvič citronky u mantinelu s rukama v bok a odraz veď jen pokrčenými koleny."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/forward-swizzles.json"
   },
   {
     "id": "snowplow-stop",
@@ -133,7 +135,8 @@
         "fix": "Cvič citronky před brzdou, aby váha seděla nad oběma nohama symetricky."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/snowplow-stop.json"
   },
   {
     "id": "backward-swizzles",
@@ -168,7 +171,8 @@
         "fix": "Zpomal fázi roznožení a vědomě stlač paty k sobě, aby pohyb vzad vznikal symetricky."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/backward-swizzles.json"
   },
   {
     "id": "one-foot-glide",
@@ -204,7 +208,8 @@
         "fix": "Zvedej volnou nohu ke kotníku stojné nohy, špička dolů, a rovnováhu řeš pokrčením kolena."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/one-foot-glide.json"
   },
   {
     "id": "t-stop",
@@ -238,7 +243,8 @@
         "fix": "Přenášej váhu postupně a drž hlavu nad stojnou nohou po celou dobu brzdy."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/t-stop.json"
   },
   {
     "id": "forward-edges",
@@ -273,7 +279,8 @@
         "fix": "Drž trup vzpřímený a naklánej jen mírně nad kotníkem stojné nohy."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/forward-edges.json"
   },
   {
     "id": "forward-crossovers",
@@ -344,7 +351,8 @@
         "fix": "Cvič křížení u mantinelu s vědomým otočením bříška brusle do směru jízdy."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/backward-crossovers.json"
   },
   {
     "id": "two-foot-turn",
@@ -379,7 +387,8 @@
         "fix": "Před obratem přenes váhu na bříška a po obratu udrž pokrčená kolena nad špičkami."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/two-foot-turn.json"
   },
   {
     "id": "mohawk-turn",
@@ -451,7 +460,8 @@
         "fix": "Cvič vytočení boků na místě a poté brzdu za pomalé jízdy s rukama vpřed."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/hockey-stop.webp"
   },
   {
     "id": "two-foot-spin",
@@ -486,7 +496,9 @@
         "fix": "Najeď obloukem a nech rotaci vznikat přenosem váhy; paže stahuj pomalu."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/two-foot-spin.json",
+    "previewImage": "/previews/two-foot-spin.webp"
   },
   {
     "id": "bunny-hop",
@@ -521,7 +533,8 @@
         "fix": "Nejdřív vyšvihni koleno vpřed a teprve potom propni odrazovou nohu."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/bunny-hop.json"
   },
   {
     "id": "three-turn",
@@ -557,7 +570,8 @@
         "fix": "Po obratu nech koleno pokrčené a váhu nad bříškem, výjezd cvič samostatně."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/three-turn.json"
   },
   {
     "id": "one-foot-spin",
@@ -593,7 +607,8 @@
         "fix": "Nejprve nájezd a zcentrování, potom sbal paže — pořadí je zásadní."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/one-foot-spin.json"
   },
   {
     "id": "waltz-jump",
@@ -740,7 +755,8 @@
         "fix": "Nech kolena pokrčená a celý trup nakloň do oblouku, jak to děláš u hran vpřed."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/spread-eagle.webp"
   },
   {
     "id": "crazylegs",
@@ -813,7 +829,8 @@
         "fix": "Cvič dopady z malých skoků na místě do hlubokého pokrčení obou kolen."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "previewImage": "/previews/freestyle-360-jump.webp"
   },
   {
     "id": "loop-jump",
@@ -960,7 +977,8 @@
         "fix": "Sniž těžiště pomalu a kontroluj, že váha zůstává nad bříškem stojné brusle."
       }
     ],
-    "videoSegments": []
+    "videoSegments": [],
+    "mocapFile": "/mocap/sit-spin.json"
   },
   {
     "id": "hydroblade",
@@ -1031,6 +1049,116 @@
         "mistake": "Výjezd se nepodaří a bruslař zůstává na koleni",
         "cause": "Otočka trupu přichází pozdě a váha se nepřenáší zpět na nohy.",
         "fix": "Zaměř se na včasnou otočku trupu a přenos váhy na bříška obou bruslí."
+      }
+    ],
+    "videoSegments": [],
+    "previewImage": "/previews/knee-slide-spinout.webp"
+  },
+  {
+    "id": "bracket-turn",
+    "name": "Závorka (Bracket)",
+    "englishName": "Bracket Turn",
+    "summary": "Obrátka o 180° na jedné noze v jednom oblouku se změnou hrany, při níž se bruslař otáčí proti směru kruhu (špička směřuje ven z kruhu).",
+    "style": "figure",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": [
+      "three-turn",
+      "forward-edges"
+    ],
+    "steps": [
+      "Najeď na levé vnější hraně vpřed s tělem mírně předtočeným do směru kruhu (kontrarotace horní části těla proti oblouku).",
+      "Před samotným obratem lehce klesni do stojného kolene a drž ramena pevně pod kontrolou v ose oblouku.",
+      "Přenášej váhu lehce dopředu pod bříško chodidla a otoč brusli o 180° směrem ven z kruhu tak, aby hrot stopy mířil ven.",
+      "Okamžitě po otočení překlop nůž na levou vnitřní hranu vzad a zablokuj rotaci ramen (check) v pokračujícím oblouku."
+    ],
+    "tips": [
+      "Na rozdíl od trojkového obratu ti u závorky nepomáhá odstředivá síla kruhu — o to důležitější je klidná kontrarotace ramen už před obratem.",
+      "Hlubší náklon hrany při nájezdu i výjezdu udrží čistý tvar závorky bez sklouznutí paty."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Přetočení ramen a pád do další rotace za výjezdem",
+        "cause": "Bruslař se snaží otočit brusli švihem ramen místo kontrarotace v kyčlích a kotníku.",
+        "fix": "Trénuj nájezd v pevném checku (přední paže nad špičkou, zadní za tělem) a po obratu pozici paží okamžitě zamkni."
+      },
+      {
+        "mistake": "Zploštění hrany nebo dvojí stopa na vrcholu obratu",
+        "cause": "Nedostatečný přenos váhy ke špičce při otočení a strnulé koleno.",
+        "fix": "Pružně zvedni těžiště těsně před špičkou závorky a ihned po změně hrany znovu klesni do stojného kolene."
+      }
+    ],
+    "videoSegments": [],
+    "mocapFile": "/mocap/bracket-turn.json"
+  },
+  {
+    "id": "rocker-turn",
+    "name": "Rocker (Kolébkový obrat)",
+    "englishName": "Rocker Turn",
+    "summary": "Jednonožný obrat o 180° se změnou kruhu (tvar S), při kterém zůstává stejná hrana a bruslař se otáčí do prvního kruhu.",
+    "style": "figure",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": [
+      "three-turn",
+      "bracket-turn"
+    ],
+    "steps": [
+      "Najeď na levé vnější hraně vpřed v klidném oblouku a udrž ramena v pozici pro rotaci do prvního kruhu.",
+      "Klesni do stojného kolene, přenes váhu lehce vpřed a otoč nohu o 180° do směru prvního kruhu (stejně jako u trojky).",
+      "V momentě dotočení do jízdy vzad nezměň hranu — zůstaň na levé vnější hraně vzad a překlop těžiště do nového opačného kruhu.",
+      "Vyjeď čistým obloukem na opačnou stranu (tvar písmene S) se zamčenými rameny a pohledem přes vnější rameno."
+    ],
+    "tips": [
+      "Rotace samotného chodidla je stejná jako u trojky, ale výjezd přechází na opačný oblouk — hlídej si plynulé přenesení těžiště nad novou vnější hranu.",
+      "Neuspěchej změnu kruhu před dokončením obratu, jinak se nůž zadrhne."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Nežádoucí změna hrany na vnitřní (výsledkem je trojka)",
+        "cause": "Bruslař nechá těžiště uvnitř původního kruhu místo přenesení přes osu nože na nový kruh.",
+        "fix": "Po otočení chodidla cíleně tlač bok i hlavu směrem k novému středu oblouku."
+      },
+      {
+        "mistake": "Ztráta rovnováhy při přepnutí oblouku vzad",
+        "cause": "Tuhý postoj s propnutým kolenem při přechodu váhy vzad.",
+        "fix": "Použij jasný rytmus kolena dolů–nahoru–dolů přes střed obratu."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
+    "id": "counter-turn",
+    "name": "Counter (Protiobrat)",
+    "englishName": "Counter Turn",
+    "summary": "Jednonožný obrat o 180° se změnou kruhu (tvar S) a zachováním stejné hrany, při kterém se bruslař otáčí proti prvnímu kruhu (ve směru výjezdového kruhu).",
+    "style": "figure",
+    "level": 3,
+    "skateType": "both",
+    "prerequisites": [
+      "three-turn",
+      "bracket-turn"
+    ],
+    "steps": [
+      "Najeď na levé vnější hraně vpřed a předtoč horní polovinu těla v kontrarotaci proti prvnímu kruhu (stejně jako u závorky).",
+      "Přenášej váhu ke špičce nože a plynule vytoč chodidlo o 180° ven z prvního kruhu při současném přechodu těžiště do druhého oblouku.",
+      "Dokonči otočení rovnou na levé vnější hraně vzad v novém opačném kruhu bez změny hrany.",
+      "Okamžitě zafixuj ramena i paže (pevný check) a vyjeď na dlouhém čistém oblouku vzad."
+    ],
+    "tips": [
+      "Counter spojuje náročnost závorky (obrat proti prvnímu kruhu) a změny kruhu — klíčem je pevný check horní poloviny těla po výjezdu.",
+      "Před samotným obratem nezkracuj první hranu příliš brzy, jinak ztratíš rychlost na výjezdový oblouk."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Rozhození výjezdové stopy a „vlnovka“ za obratem",
+        "cause": "Uvolnění ramen a boků při nájezdu do nového opačného kruhu.",
+        "fix": "Před obratem vědomě zatáhni ramena do kontrarotace a po otočení je drž nehybně alespoň dvě vteřiny."
+      },
+      {
+        "mistake": "Skokové přehození váhy přes plochu nože",
+        "cause": "Obrátka bez pokrčení kolene a bez plynulého přenesení těžiště.",
+        "fix": "Cvič nejprve plynulou změnu hrany (S-oblouk) a poté postupně přidávej kontrolované vytočení paty."
       }
     ],
     "videoSegments": []

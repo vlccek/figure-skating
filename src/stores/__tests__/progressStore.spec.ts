@@ -103,8 +103,8 @@ describe('useProgressStore', () => {
   it('summaryStats counts statuses and completed percent', () => {
     const store = useProgressStore()
     expect(store.summaryStats).toEqual({
-      total: 41,
-      notStarted: 41,
+      total: 44,
+      notStarted: 44,
       learning: 0,
       landed: 0,
       mastered: 0,
@@ -117,8 +117,8 @@ describe('useProgressStore', () => {
     expect(stats.mastered).toBe(1)
     expect(stats.landed).toBe(1)
     expect(stats.learning).toBe(1)
-    expect(stats.notStarted).toBe(38)
-    expect(stats.completedPercent).toBe(Math.round((2 / 41) * 100))
+    expect(stats.notStarted).toBe(41)
+    expect(stats.completedPercent).toBe(Math.round((2 / 44) * 100))
   });
 
   it('levelStats covers levels 0..3 with per-level completion', () => {
@@ -127,7 +127,7 @@ describe('useProgressStore', () => {
     store.setStatus('basic-stance-fall', 'landed')
     const stats = store.levelStats
     expect(stats.map((s) => s.level)).toEqual([0, 1, 2, 3])
-    expect(stats.reduce((sum, s) => sum + s.total, 0)).toBe(41)
+    expect(stats.reduce((sum, s) => sum + s.total, 0)).toBe(44)
     const level0 = stats.find((s) => s.level === 0)
     expect(level0?.completed).toBe(1)
     expect(level0?.percent).toBe(Math.round((1 / 7) * 100))

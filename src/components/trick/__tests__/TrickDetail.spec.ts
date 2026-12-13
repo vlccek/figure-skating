@@ -78,7 +78,17 @@ describe('TrickDetail', () => {
     })
     expect(wrapper.find('[data-testid="footwork-slot"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="viewer3d-slot"]').exists()).toBe(false)
-    expect(wrapper.find('section[aria-label="3D model skoku"]').exists()).toBe(false)
+    expect(wrapper.find('section[aria-label="Interaktivní 3D model"]').exists()).toBe(false)
+  })
+
+  it('renders #preview section only when previewImage is set', () => {
+    expect(mountDetail().find('section[aria-label="Reálná ukázka prvku"]').exists()).toBe(false)
+    const withPreview = mountDetail({
+      trick: { ...trick, previewImage: '/previews/two-foot-spin.webp' },
+    })
+    const previewSection = withPreview.find('section[aria-label="Reálná ukázka prvku"]')
+    expect(previewSection.exists()).toBe(true)
+    expect(previewSection.find('img').attributes('src')).toBe('/previews/two-foot-spin.webp')
   })
 
   it('renders #video inside a collapsed <details> when videoSegments exist and mounts slot on toggle', async () => {

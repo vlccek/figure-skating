@@ -28,7 +28,7 @@ describe('normalizeForSearch', () => {
 describe('useFilterStore – filteredTricks', () => {
   it('returns all tricks when no filter is set', () => {
     const store = useFilterStore()
-    expect(store.filteredTricks).toHaveLength(41)
+    expect(store.filteredTricks).toHaveLength(44)
     expect(store.activeFilterCount).toBe(0)
   });
 
@@ -98,14 +98,10 @@ describe('useFilterStore – filteredTricks', () => {
     const store = useFilterStore()
     store.setFilters({ onlyWith3D: true })
     const ids = store.filteredTricks.map((t) => t.id)
-    expect(ids).toEqual([
-      'waltz-jump',
-      'salchow-jump',
-      'toe-loop-jump',
-      'loop-jump',
-      'flip-jump',
-      'axel-jump',
-    ])
+    expect(ids).toHaveLength(21)
+    expect(ids).toContain('salchow-jump')
+    expect(ids).toContain('bracket-turn')
+    expect(ids).toContain('one-foot-glide')
     expect(ids.every((id) => Boolean(tricks.find((t) => t.id === id)?.mocapFile))).toBe(true)
   });
 
@@ -152,6 +148,6 @@ describe('useFilterStore – filteredTricks', () => {
       onlyUnlocked: false,
     })
     expect(store.activeFilterCount).toBe(0)
-    expect(store.filteredTricks).toHaveLength(41)
+    expect(store.filteredTricks).toHaveLength(44)
   });
 })

@@ -1,6 +1,6 @@
 # Licence třetích stran a atribuce (Third-Party Licenses)
 
-Tento dokument shrnuje externí zdroje, datové sady a technické reference použité při návrhu kurikula, formátů 3D motion-capture dat a biomechanických modelů v aplikaci **Kraso & Freestyle – Tréninkový průvodce**.
+Tento dokument shrnuje externí zdroje, datové sady a média převzatá a adaptovaná v aplikaci **Kraso & Freestyle – Tréninkový průvodce**.
 
 ---
 
@@ -9,9 +9,11 @@ Tento dokument shrnuje externí zdroje, datové sady a technické reference pou�
 - **Projekt:** Field Guide to Figure Skating
 - **Zdroj / URL:** `https://figureskating.guide` (`https://github.com/martyn-gg/figureskating`)
 - **Licence:**
-  - Zdrojový kód: **MIT License**
-  - Textový obsah a SVG diagramy / ilustrace hran: **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**
-- **Použití v projektu:** Odborná terminologie a inspirace pro výukové popisy hran, otáček a mechaniky skoků. Odvozené SVG/diagramy podléhají podmínce ShareAlike (`CC BY-SA 4.0`) s uvedením původního autora.
+  - Zdrojový kód (`src/lib/*`): **MIT License**
+  - Textový obsah a diagramy / data prvků (`src/data/*`): **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**
+- **Použití v projektu:**
+  - Převod a export 16 coach-verified 3D rigů (`source: "figureskating-guide"`) do `public/mocap/*.json` (`marching-gliding`, `forward-swizzles`, `snowplow-stop`, `backward-swizzles`, `one-foot-glide`, `t-stop`, `forward-edges`, `backward-crossovers`, `two-foot-turn`, `two-foot-spin`, `bunny-hop`, `three-turn`, `one-foot-spin`, `waltz-jump`, `sit-spin`, `bracket-turn`) pomocí skriptu `scripts/import-figureskating-guide.mjs`.
+  - Adaptace 2D stop práce nohou (`src/data/footwork/figure.ts`, `basics.ts`, `freestyle.ts`) a odborných popisů prvků vč. obratů *Bracket*, *Rocker* a *Counter*.
 
 ---
 
@@ -19,10 +21,10 @@ Tento dokument shrnuje externí zdroje, datové sady a technické reference pou�
 
 - **Projekt:** FS-Jump3D — 3D Pose Dataset for Figure Skating Jumps
 - **Zdroj / URL:** `https://github.com/ryota-skating/FS-Jump3D`
-- **Licence:** **Creative Commons Attribution-NonCommercial (CC BY-NC)** — pouze pro nekomerční a výzkumné / vzdělávací účely.
+- **Licence:** **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** — pouze pro nekomerční, výzkumné a vzdělávací účely.
 - **Použití v projektu:**
-  - Podpora 17kloubové kostry ve standardním pořadí Human3.6M (`H36M_JOINT_ORDER`) v adaptéru `src/utils/h36mAdapter.ts` a CLI konvertoru `scripts/convert-h36m-mocap.ts`.
-  - Soubory aktuálně přibalené v `public/mocap/*.json` mají `source: "generated"` (syntetická biomechanická data kompatibilní s tímto formátem). Případná lokálně konvertovaná data z `FS-Jump3D` nesmí být využita pro komerční účely v rozporu s `CC BY-NC`.
+  - 5 reálných 12kamerových 3D motion-capture sekvencí (`source: "FS-Jump3D"`, extrahovaných z `Skater_B` přes `scripts/import-fs-jump3d.py` s využitím `utils/rig.json`): `public/mocap/salchow.json`, `toe-loop.json`, `loop.json`, `flip.json` a `axel.json`.
+  - Podpora 17kloubové kostry Human3.6M (`H36M_JOINT_ORDER`) v `src/utils/h36mAdapter.ts` a `scripts/convert-h36m-mocap.ts`.
 
 ---
 
@@ -30,13 +32,15 @@ Tento dokument shrnuje externí zdroje, datové sady a technické reference pou�
 
 - **Projekt:** AthletePose3D — 3D Sports Athlete Pose Estimation Dataset
 - **Zdroj / URL:** `https://github.com/calvinyeungck/AthletePose3D`
-- **Licence:** **Non-Commercial Research License** (pouze nekomerční výzkumné a vzdělávací využití dle podmínek autorů datové sady).
-- **Použití v projektu:** Podpora importu 17kloubových Human3.6M póz a souřadnicových konvencí (`mm -> m`, `z-up -> y-up`) v `src/utils/h36mAdapter.ts` a `scripts/convert-h36m-mocap.ts`.
+- **Licence:** **Non-Commercial Research License** (pouze nekomerční výzkumné a vzdělávací využití).
+- **Použití v projektu:** Podpora přímého nahrání a převodu 17kloubových Human3.6M JSON záznamů (`src/utils/h36mAdapter.ts`, `src/utils/mocapParser.ts`).
 
 ---
 
 ## 4. Nagyerdei Korisok – FSIKS Tricktionary
 
-- **Projekt:** Nagyerdei Korisok – Figure Skating / Inline / Freestyle Ice Skating Tricktionary (FSIKS Tricktionary)
+- **Projekt:** Nagyerdei Korisok – Freestyle Ice Skating Tricktionary (FSIKS Tricktionary)
 - **Zdroj / URL:** `https://www.nagyerdeikorisok.com/tricktionary.html`
-- **Licence / Použití:** Odborná veřejná reference pro klasifikaci prvků a freestyle ledního bruslení (atribuce původního zdroje bez přebírání chráněných médií).
+- **Použití v projektu:**
+  - Klasifikace a metodika 12 freestylových prvků (`src/data/fsiks-tricks.json`).
+  - 17 reálných animovaných ukázek zkomprimovaných z původních GIFů do optimalizovaného formátu WebP v `public/previews/*.webp` (s uvedením zdroje přímo pod ukázkou v UI).

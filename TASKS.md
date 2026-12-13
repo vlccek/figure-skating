@@ -54,7 +54,7 @@ flowchart LR
 | `T09` | Integrace Views, Routeru a hlavního layoutu | Wave 2 | `T04`, `T05`, `T06`, `T07`, `T08` | `DONE` | `src/views/**`, `src/router/index.ts`, `src/App.vue` | [T09-views-and-routing-integration.md](./tasks/T09-views-and-routing-integration.md) |
 | `T10` | Export a import progresu do JSON | Wave 2 | `T06`, `T09` | `DONE` | `src/utils/progressBackup.ts`, `src/utils/__tests__/progressBackup.spec.ts`, `src/components/progress/**`, `src/views/ProgressView.vue` | [T10-progress-export-import.md](./tasks/T10-progress-export-import.md) |
 | `T11` | PWA konfigurace pro offline provoz na zimním stadionu | Wave 2 | `T09` | `DONE` | `vite.config.ts`, `public/icons/**`, `src/composables/useNetworkStatus.ts`, `src/composables/__tests__/useNetworkStatus.spec.ts`, `src/components/pwa/**`, `src/App.vue` | [T11-pwa-offline-config.md](./tasks/T11-pwa-offline-config.md) |
-| `T12` | Integrační testy, smoke E2E toky a finální ověření | Wave 2 | `T10`, `T11` | `IN_PROGRESS` | `src/__tests__/integration/**` | [T12-integration-and-e2e-tests.md](./tasks/T12-integration-and-e2e-tests.md) |
+| `T12` | Integrační testy, smoke E2E toky a finální ověření | Wave 2 | `T10`, `T11` | `DONE` | `src/__tests__/integration/**` | [T12-integration-and-e2e-tests.md](./tasks/T12-integration-and-e2e-tests.md) |
 
 ---
 

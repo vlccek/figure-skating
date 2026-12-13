@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
 
+import { OfflineBanner, PwaUpdatePrompt } from '@/components/pwa'
 import { useProgressStore } from '@/stores'
 
 // Hydrate the user's progress from localStorage once at application start.
@@ -15,6 +16,8 @@ const navLinks = [
 
 <template>
   <div class="flex min-h-screen flex-col">
+    <OfflineBanner />
+    <PwaUpdatePrompt />
     <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <RouterLink :to="{ name: 'home' }" class="text-base font-bold tracking-tight text-slate-900">

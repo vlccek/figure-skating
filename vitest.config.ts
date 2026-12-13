@@ -13,6 +13,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // The Workbox virtual module does not exist in unit tests; use the T11 test double.
+      'virtual:pwa-register/vue': fileURLToPath(
+        new URL('./src/components/pwa/__tests__/mocks/virtualPwaRegister.ts', import.meta.url),
+      ),
     },
   },
   test: {

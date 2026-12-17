@@ -1,347 +1,535 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { BladeEdge, FootSide, FootworkAnimation } from '@/types'
+import type { BladeEdge, FootKeyframe, FootSide, FootworkAnimation } from '@/types'
 import {
   buildFootTraceSegments,
+  canFollowAnimation,
   collectToepickPoints,
+  FOLLOW_CAMERA_WIDTH_CM,
+  interpolateBodyPose,
   interpolateFootPose,
   type InterpolatedFootPose,
   type TraceSegment,
 } from '@/utils/footworkMath'
 
 /**
- * Top-down 2D SVG visualization of the ice surface, left/right skate traces,
- * edge/airborne line styles, toepick strikes, and rotating skate silhouettes.
+ * Top-down ice view: a faint ghost of the whole pattern, the tracing drawn so far
+ * (edge-styled, skids as bands, toe-pick stars), the skater's body (shoulders, head
+ * with facing cue, direction of travel) and both skates (boot, blade, toe pick, edge
+ * dot, weight shading, lifted-foot shadow). Supports a follow camera with a minimap
+ * for metric (`unitCm`) animations.
  */
 const props = withDefaults(
   defineProps<{
     animation: FootworkAnimation
     progress: number
     mirrored?: boolean
+    camera?: 'follow' | 'full'
+    showBody?: boolean
   }>(),
   {
     mirrored: false,
+    camera: 'full',
+    showBody: true,
   },
 )
 
-const LEFT_COLOR = '#0284c7'
-const RIGHT_COLOR = '#ea580c'
-const GRID_STEP = 40
+const COLORS: Record<FootSide, { stroke: string; fill: string; label: string }> = {
+  left: { stroke: '#0284c7', fill: '#7dd3fc', label: 'L' },
+  right: { stroke: '#ea580c', fill: '#fdba74', label: 'P' },
+}
+const ASPECT = 16 / 10
+const FOLLOW_WIDTH_CM = FOLLOW_CAMERA_WIDTH_CM
 
-const viewBoxAttr = computed(
-  () => `0 0 ${props.animation.viewBox.width} ${props.animation.viewBox.height}`,
-)
+const isMetric = computed(() => props.animation.unitCm !== undefined && props.animation.unitCm > 0)
+/** viewBox units per centimetre. */
+const unitsPerCm = computed(() => (isMetric.value ? 1 / props.animation.unitCm! : 0.9))
+/** Skate glyph scale: glyph is authored in cm (~32 cm boot) and enlarged a little for legibility. */
+const glyphScale = computed(() => unitsPerCm.value * (isMetric.value ? 1.25 : 1))
 
-const gridXLines = computed(() => {
-  const lines: number[] = []
-  for (let x = GRID_STEP; x < props.animation.viewBox.width; x += GRID_STEP) {
-    lines.push(x)
-  }
-  return lines
-})
-
-const gridYLines = computed(() => {
-  const lines: number[] = []
-  for (let y = GRID_STEP; y < props.animation.viewBox.height; y += GRID_STEP) {
-    lines.push(y)
-  }
-  return lines
-})
-
-const leftSegments = computed(() =>
-  buildFootTraceSegments(props.animation.leftFoot, props.progress),
-)
-const rightSegments = computed(() =>
-  buildFootTraceSegments(props.animation.rightFoot, props.progress),
-)
-
+// ---------------------------------------------------------------------------
+// Poses
+// ---------------------------------------------------------------------------
 const leftPose = computed(() => interpolateFootPose(props.animation.leftFoot, props.progress))
 const rightPose = computed(() => interpolateFootPose(props.animation.rightFoot, props.progress))
+const bodyPose = computed(() => interpolateBodyPose(props.animation.body, props.progress))
 
-const leftToepicks = computed(() =>
-  collectToepickPoints(props.animation.leftFoot, props.progress),
-)
-const rightToepicks = computed(() =>
-  collectToepickPoints(props.animation.rightFoot, props.progress),
+const travelDeg = computed<number | null>(() => {
+  const body = props.animation.body
+  if (!body || body.length < 2) return null
+  const dt = 0.02
+  const a = interpolateBodyPose(body, Math.max(0, props.progress - dt))
+  const b = interpolateBodyPose(body, Math.min(1, props.progress + dt))
+  if (!a || !b) return null
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const speedCmPerSec =
+    (Math.hypot(dx, dy) / unitsPerCm.value) /
+    (Math.max(1e-6, Math.min(1, props.progress + dt) - Math.max(0, props.progress - dt)) *
+      props.animation.durationSec)
+  if (speedCmPerSec < 25) return null
+  return (Math.atan2(dy, dx) * 180) / Math.PI
+})
+
+// ---------------------------------------------------------------------------
+// Camera
+// ---------------------------------------------------------------------------
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+function fitAspect(box: Box): Box {
+  if (box.w / box.h > ASPECT) {
+    const h = box.w / ASPECT
+    return { x: box.x, y: box.y - (h - box.h) / 2, w: box.w, h }
+  }
+  const w = box.h * ASPECT
+  return { x: box.x - (w - box.w) / 2, y: box.y, w, h: box.h }
+}
+
+const fullBox = computed<Box>(() =>
+  fitAspect({ x: 0, y: 0, w: props.animation.viewBox.width, h: props.animation.viewBox.height }),
 )
 
-function segmentStrokeWidth(segment: TraceSegment): number {
-  if (!segment.onIce || segment.edge === 'air') return 2.2
+const following = computed(() => props.camera === 'follow' && canFollowAnimation(props.animation))
+
+/** Camera centre: body (or feet) averaged over a short window so spins don't shake the view. */
+const cameraCentre = computed(() => {
+  const samples = [-0.03, -0.015, 0, 0.015, 0.03]
+  let x = 0
+  let y = 0
+  for (const d of samples) {
+    const t = Math.min(1, Math.max(0, props.progress + d))
+    const body = interpolateBodyPose(props.animation.body, t)
+    if (body) {
+      x += body.x
+      y += body.y
+    } else {
+      const l = interpolateFootPose(props.animation.leftFoot, t)
+      const r = interpolateFootPose(props.animation.rightFoot, t)
+      x += (l.x + r.x) / 2
+      y += (l.y + r.y) / 2
+    }
+  }
+  return { x: x / samples.length, y: y / samples.length }
+})
+
+const viewBox = computed<Box>(() => {
+  if (!following.value) return fullBox.value
+  const w = FOLLOW_WIDTH_CM * unitsPerCm.value
+  const h = w / ASPECT
+  const full = fullBox.value
+  const cx = Math.min(Math.max(cameraCentre.value.x, full.x + w / 2), full.x + full.w - w / 2)
+  const cy = Math.min(Math.max(cameraCentre.value.y, full.y + h / 2), full.y + full.h - h / 2)
+  return { x: cx - w / 2, y: cy - h / 2, w, h }
+})
+
+const viewBoxAttr = computed(() => {
+  const b = viewBox.value
+  return `${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}`
+})
+
+// ---------------------------------------------------------------------------
+// Grid & scale bar
+// ---------------------------------------------------------------------------
+const gridStep = computed(() => (isMetric.value ? 100 * unitsPerCm.value : 40))
+const gridLines = computed(() => {
+  const full = fullBox.value
+  const step = gridStep.value
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let x = Math.ceil(full.x / step) * step; x < full.x + full.w; x += step) xs.push(x)
+  for (let y = Math.ceil(full.y / step) * step; y < full.y + full.h; y += step) ys.push(y)
+  return { xs, ys }
+})
+
+const scaleBar = computed(() => {
+  if (!isMetric.value) return null
+  const b = viewBox.value
+  const len = 100 * unitsPerCm.value
+  const x = b.x + b.w * 0.04
+  const y = b.y + b.h * 0.94
+  return { x, y, len, font: b.w * 0.022 }
+})
+
+// ---------------------------------------------------------------------------
+// Traces
+// ---------------------------------------------------------------------------
+const ghostSegments = computed(() => ({
+  left: buildFootTraceSegments(props.animation.leftFoot, 1).filter((s) => s.onIce),
+  right: buildFootTraceSegments(props.animation.rightFoot, 1).filter((s) => s.onIce),
+}))
+
+const liveSegments = computed(() => ({
+  left: buildFootTraceSegments(props.animation.leftFoot, props.progress),
+  right: buildFootTraceSegments(props.animation.rightFoot, props.progress),
+}))
+
+const toepicks = computed(() => ({
+  left: collectToepickPoints(props.animation.leftFoot, props.progress),
+  right: collectToepickPoints(props.animation.rightFoot, props.progress),
+}))
+
+interface StrokeStyle {
+  width: number
+  opacity: number
+  dash?: string
+  scaling: boolean
+}
+
+function segmentStyle(segment: TraceSegment): StrokeStyle {
+  if (segment.skid) return { width: 24 * unitsPerCm.value, opacity: 0.22, scaling: true }
+  if (!segment.onIce || segment.edge === 'air') return { width: 2, opacity: 0.55, dash: '1 6', scaling: false }
   switch (segment.edge) {
     case 'outside':
-      return 4
+      return { width: 3.6, opacity: 0.95, scaling: false }
     case 'inside':
-      return 2.5
-    case 'flat':
-      return 3
+      return { width: 2.6, opacity: 0.9, dash: '9 5', scaling: false }
     case 'toepick':
-      return 2.5
+      return { width: 2, opacity: 0.8, dash: '2 3', scaling: false }
     default:
-      return 2.5
+      return { width: 2, opacity: 0.6, scaling: false }
   }
 }
 
-function segmentOpacity(segment: TraceSegment): number {
-  if (!segment.onIce || segment.edge === 'air') return 0.6
-  return segment.edge === 'outside' ? 0.95 : 0.8
-}
-
-function segmentDashArray(segment: TraceSegment): string | undefined {
-  return !segment.onIce || segment.edge === 'air' ? '6 5' : undefined
-}
-
-function skateTransform(pose: InterpolatedFootPose): string {
-  const scale = (0.9 + 0.2 * pose.weight).toFixed(3)
-  return `translate(${pose.x.toFixed(2)}, ${pose.y.toFixed(2)}) rotate(${pose.angleDeg.toFixed(2)}) scale(${scale})`
-}
-
-function skateOpacity(pose: InterpolatedFootPose): number {
-  if (!pose.onIce) return 0.45
-  return Number((0.65 + 0.35 * pose.weight).toFixed(2))
-}
-
-function edgeIndicatorOffsetY(side: FootSide, edge: BladeEdge): number | null {
-  if (edge !== 'inside' && edge !== 'outside') return null
-  if (side === 'left') {
-    return edge === 'outside' ? -7 : 7
-  }
-  return edge === 'outside' ? 7 : -7
-}
-
-function toepickStarPath(x: number, y: number, radius = 6): string {
+function toepickStarPath(x: number, y: number): string {
+  const radius = 9 * unitsPerCm.value
   const rInner = radius * 0.42
   const points: string[] = []
   for (let i = 0; i < 12; i += 1) {
     const angle = (Math.PI / 6) * i - Math.PI / 2
     const r = i % 2 === 0 ? radius : rInner
-    const px = (x + Math.cos(angle) * r).toFixed(2)
-    const py = (y + Math.sin(angle) * r).toFixed(2)
-    points.push(`${i === 0 ? 'M' : 'L'} ${px} ${py}`)
+    points.push(`${i === 0 ? 'M' : 'L'} ${(x + Math.cos(angle) * r).toFixed(2)} ${(y + Math.sin(angle) * r).toFixed(2)}`)
   }
   return `${points.join(' ')} Z`
 }
 
-const leftEdgeDotY = computed(() => edgeIndicatorOffsetY('left', leftPose.value.edge))
-const rightEdgeDotY = computed(() => edgeIndicatorOffsetY('right', rightPose.value.edge))
+// ---------------------------------------------------------------------------
+// Skates
+// ---------------------------------------------------------------------------
+interface SkateView {
+  side: FootSide
+  pose: InterpolatedFootPose
+  transform: string
+  textTransform: string
+  shadow: { cx: number; cy: number; rx: number; ry: number; opacity: number } | null
+  edgeDotY: number | null
+  fillOpacity: number
+  present: boolean
+}
+
+function edgeDotOffset(side: FootSide, edge: BladeEdge): number | null {
+  if (edge !== 'inside' && edge !== 'outside') return null
+  const toRightFoot = side === 'left' ? 1 : -1
+  return (edge === 'inside' ? toRightFoot : -toRightFoot) * 5.2
+}
+
+function skateView(side: FootSide, pose: InterpolatedFootPose, keyframes: readonly FootKeyframe[]): SkateView {
+  const liftCm = pose.onIce ? 0 : Math.max(pose.lift, 6)
+  const liftScale = 1 + Math.min(liftCm, 60) / 220
+  const s = glyphScale.value * liftScale
+  return {
+    side,
+    pose,
+    transform: `translate(${pose.x.toFixed(2)}, ${pose.y.toFixed(2)}) rotate(${pose.angleDeg.toFixed(2)}) scale(${s.toFixed(4)})`,
+    textTransform: `translate(${pose.x.toFixed(2)}, ${pose.y.toFixed(2)}) scale(${s.toFixed(4)})`,
+    shadow: pose.onIce
+      ? null
+      : {
+          cx: pose.x,
+          cy: pose.y,
+          rx: 15 * glyphScale.value,
+          ry: 7 * glyphScale.value,
+          opacity: Math.max(0.06, 0.22 - liftCm / 400),
+        },
+    edgeDotY: edgeDotOffset(side, pose.edge),
+    fillOpacity: pose.onIce ? 0.3 + 0.7 * pose.weight : 0.12,
+    present: keyframes.length > 0,
+  }
+}
+
+const skates = computed<SkateView[]>(() => {
+  const list = [
+    skateView('left', leftPose.value, props.animation.leftFoot),
+    skateView('right', rightPose.value, props.animation.rightFoot),
+  ]
+  // Lifted feet are nearer the camera: draw them last.
+  return list.sort((a, b) => Number(!a.pose.onIce) - Number(!b.pose.onIce))
+})
+
+// ---------------------------------------------------------------------------
+// Body
+// ---------------------------------------------------------------------------
+const bodyView = computed(() => {
+  const body = bodyPose.value
+  if (!props.showBody || !body) return null
+  const k = unitsPerCm.value
+  const airborne = !leftPose.value.onIce && !rightPose.value.onIce
+  const heightAbove = body.hipHeight !== null ? Math.max(0, body.hipHeight - 95) : 0
+  return {
+    hipTransform: `translate(${body.x.toFixed(2)}, ${body.y.toFixed(2)}) rotate(${body.hipDeg.toFixed(2)}) scale(${k.toFixed(4)})`,
+    shoulderTransform: `translate(${body.x.toFixed(2)}, ${body.y.toFixed(2)}) rotate(${body.shoulderDeg.toFixed(2)}) scale(${k.toFixed(4)})`,
+    travelTransform:
+      travelDeg.value === null
+        ? null
+        : `translate(${body.x.toFixed(2)}, ${body.y.toFixed(2)}) rotate(${travelDeg.value.toFixed(2)}) scale(${k.toFixed(4)})`,
+    shadow: airborne
+      ? { cx: body.x, cy: body.y, r: (26 + heightAbove * 0.2) * k, opacity: Math.max(0.08, 0.2 - heightAbove / 400) }
+      : null,
+  }
+})
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="overflow-hidden rounded-xl border border-sky-200 bg-sky-50/70 shadow-inner">
-      <svg
-        :viewBox="viewBoxAttr"
-        class="block h-auto max-h-[420px] w-full select-none"
-        role="img"
-        :aria-label="`2D půdorys stop bruslí: ${animation.title}${mirrored ? ' (zrcadleno L/P)' : ''}`"
-      >
-        <!-- Ice surface background -->
-        <rect
-          x="0"
-          y="0"
-          :width="animation.viewBox.width"
-          :height="animation.viewBox.height"
-          fill="#f0f9ff"
-        />
-
-        <!-- Subtle ice grid -->
-        <g stroke="#bae6fd" stroke-width="0.75" stroke-opacity="0.55">
-          <line
-            v-for="gx in gridXLines"
-            :key="`gx-${gx}`"
-            :x1="gx"
-            y1="0"
-            :x2="gx"
-            :y2="animation.viewBox.height"
-          />
-          <line
-            v-for="gy in gridYLines"
-            :key="`gy-${gy}`"
-            x1="0"
-            :y1="gy"
-            :x2="animation.viewBox.width"
-            :y2="gy"
-          />
-        </g>
-
-        <!-- Center rink cross -->
-        <g stroke="#7dd3fc" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.7">
-          <line
-            :x1="animation.viewBox.width / 2"
-            y1="0"
-            :x2="animation.viewBox.width / 2"
-            :y2="animation.viewBox.height"
-          />
-          <line
-            x1="0"
-            :y1="animation.viewBox.height / 2"
-            :x2="animation.viewBox.width"
-            :y2="animation.viewBox.height / 2"
-          />
-        </g>
-
-        <!-- Left foot trace segments -->
-        <g data-trace="left" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path
-            v-for="(seg, idx) in leftSegments"
-            :key="`left-seg-${idx}`"
-            :d="seg.pathD"
-            :stroke="LEFT_COLOR"
-            :stroke-width="segmentStrokeWidth(seg)"
-            :stroke-opacity="segmentOpacity(seg)"
-            :stroke-dasharray="segmentDashArray(seg)"
-            :data-edge="seg.edge"
-            :data-on-ice="String(seg.onIce)"
-          />
-        </g>
-
-        <!-- Right foot trace segments -->
-        <g data-trace="right" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path
-            v-for="(seg, idx) in rightSegments"
-            :key="`right-seg-${idx}`"
-            :d="seg.pathD"
-            :stroke="RIGHT_COLOR"
-            :stroke-width="segmentStrokeWidth(seg)"
-            :stroke-opacity="segmentOpacity(seg)"
-            :stroke-dasharray="segmentDashArray(seg)"
-            :data-edge="seg.edge"
-            :data-on-ice="String(seg.onIce)"
-          />
-        </g>
-
-        <!-- Toepick markers -->
-        <g v-for="(pt, idx) in leftToepicks" :key="`left-tp-${idx}`" data-toepick="left">
-          <path
-            :d="toepickStarPath(pt.x, pt.y)"
-            :fill="LEFT_COLOR"
-            fill-opacity="0.25"
-            :stroke="LEFT_COLOR"
-            stroke-width="1.3"
-          />
-          <circle :cx="pt.x" :cy="pt.y" r="2.2" :fill="LEFT_COLOR" />
-        </g>
-
-        <g v-for="(pt, idx) in rightToepicks" :key="`right-tp-${idx}`" data-toepick="right">
-          <path
-            :d="toepickStarPath(pt.x, pt.y)"
-            :fill="RIGHT_COLOR"
-            fill-opacity="0.25"
-            :stroke="RIGHT_COLOR"
-            stroke-width="1.3"
-          />
-          <circle :cx="pt.x" :cy="pt.y" r="2.2" :fill="RIGHT_COLOR" />
-        </g>
-
-        <!-- Left skate silhouette -->
-        <g
-          v-if="animation.leftFoot.length > 0"
-          data-skate="left"
-          :transform="skateTransform(leftPose)"
-          :opacity="skateOpacity(leftPose)"
-          :data-on-ice="String(leftPose.onIce)"
-        >
-          <path
-            d="M -15 -5 C -10 -7, 4 -7, 13 -4 L 18 0 L 13 4 C 4 7, -10 7, -15 5 Z"
-            fill="#e0f2fe"
-            :stroke="LEFT_COLOR"
-            stroke-width="1.8"
-            :stroke-dasharray="leftPose.onIce ? undefined : '3 2'"
-          />
-          <!-- Blade & front toe-pick indicator -->
-          <line x1="-16" y1="0" x2="19" y2="0" :stroke="LEFT_COLOR" stroke-width="1.6" />
-          <polygon points="17,-2.5 21,0 17,2.5" :fill="LEFT_COLOR" />
-          <!-- Active edge dot -->
-          <circle
-            v-if="leftEdgeDotY !== null"
-            cx="2"
-            :cy="leftEdgeDotY"
-            r="2.6"
-            :fill="LEFT_COLOR"
-          />
-        </g>
-        <text
-          v-if="animation.leftFoot.length > 0"
-          :x="leftPose.x"
-          :y="leftPose.y - 16"
-          text-anchor="middle"
-          font-size="10"
-          font-weight="700"
-          :fill="LEFT_COLOR"
-        >
-          L
-        </text>
-
-        <!-- Right skate silhouette -->
-        <g
-          v-if="animation.rightFoot.length > 0"
-          data-skate="right"
-          :transform="skateTransform(rightPose)"
-          :opacity="skateOpacity(rightPose)"
-          :data-on-ice="String(rightPose.onIce)"
-        >
-          <path
-            d="M -15 -5 C -10 -7, 4 -7, 13 -4 L 18 0 L 13 4 C 4 7, -10 7, -15 5 Z"
-            fill="#ffedd5"
-            :stroke="RIGHT_COLOR"
-            stroke-width="1.8"
-            :stroke-dasharray="rightPose.onIce ? undefined : '3 2'"
-          />
-          <!-- Blade & front toe-pick indicator -->
-          <line x1="-16" y1="0" x2="19" y2="0" :stroke="RIGHT_COLOR" stroke-width="1.6" />
-          <polygon points="17,-2.5 21,0 17,2.5" :fill="RIGHT_COLOR" />
-          <!-- Active edge dot -->
-          <circle
-            v-if="rightEdgeDotY !== null"
-            cx="2"
-            :cy="rightEdgeDotY"
-            r="2.6"
-            :fill="RIGHT_COLOR"
-          />
-        </g>
-        <text
-          v-if="animation.rightFoot.length > 0"
-          :x="rightPose.x"
-          :y="rightPose.y - 16"
-          text-anchor="middle"
-          font-size="10"
-          font-weight="700"
-          :fill="RIGHT_COLOR"
-        >
-          P
-        </text>
-      </svg>
-    </div>
-
-    <!-- Czech legend directly under the SVG -->
-    <div
-      class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700"
-      aria-label="Legenda 2D stopy"
+  <div class="relative overflow-hidden rounded-xl border border-sky-200 bg-sky-50 shadow-inner">
+    <svg
+      :viewBox="viewBoxAttr"
+      class="block aspect-[16/10] w-full select-none"
+      role="img"
+      :aria-label="`2D půdorys stop bruslí: ${animation.title}${mirrored ? ' (zrcadleno L/P)' : ''}`"
     >
-      <span class="inline-flex items-center gap-1.5 font-medium">
-        <span class="h-2.5 w-2.5 rounded-full bg-sky-600" />
-        Levá brusle
-      </span>
-      <span class="inline-flex items-center gap-1.5 font-medium">
-        <span class="h-2.5 w-2.5 rounded-full bg-orange-600" />
-        Pravá brusle
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <span class="inline-block h-1 w-5 rounded bg-slate-700" />
-        Vnější hrana
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <span class="inline-block h-0.5 w-5 rounded bg-slate-500" />
-        Vnitřní hrana
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <span class="inline-block w-5 border-t-2 border-dashed border-slate-500" />
-        Ve vzduchu
-      </span>
-      <span class="inline-flex items-center gap-1.5">
-        <span class="font-bold text-slate-700">✦</span>
-        Zoubek
-      </span>
-    </div>
+      <defs>
+        <radialGradient id="ice-sheen" cx="35%" cy="30%" r="80%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="100%" stop-color="#e0f2fe" />
+        </radialGradient>
+      </defs>
+
+      <rect :x="fullBox.x - fullBox.w" :y="fullBox.y - fullBox.h" :width="fullBox.w * 3" :height="fullBox.h * 3" fill="url(#ice-sheen)" />
+
+      <!-- 1 m grid -->
+      <g stroke="#bae6fd" stroke-width="1" vector-effect="non-scaling-stroke" stroke-opacity="0.7">
+        <line
+          v-for="gx in gridLines.xs"
+          :key="`gx-${gx}`"
+          :x1="gx"
+          :y1="fullBox.y"
+          :x2="gx"
+          :y2="fullBox.y + fullBox.h"
+          vector-effect="non-scaling-stroke"
+        />
+        <line
+          v-for="gy in gridLines.ys"
+          :key="`gy-${gy}`"
+          :x1="fullBox.x"
+          :y1="gy"
+          :x2="fullBox.x + fullBox.w"
+          :y2="gy"
+          vector-effect="non-scaling-stroke"
+        />
+      </g>
+
+      <!-- Ghost of the whole pattern -->
+      <g data-ghost fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.22">
+        <path
+          v-for="(seg, idx) in ghostSegments.left"
+          :key="`gl-${idx}`"
+          :d="seg.pathD"
+          :stroke="COLORS.left.stroke"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+        />
+        <path
+          v-for="(seg, idx) in ghostSegments.right"
+          :key="`gr-${idx}`"
+          :d="seg.pathD"
+          :stroke="COLORS.right.stroke"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+        />
+      </g>
+
+      <!-- Live tracing -->
+      <g
+        v-for="side in (['left', 'right'] as const)"
+        :key="`trace-${side}`"
+        :data-trace="side"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          v-for="(seg, idx) in liveSegments[side]"
+          :key="`${side}-seg-${idx}`"
+          :d="seg.pathD"
+          :stroke="COLORS[side].stroke"
+          :stroke-width="segmentStyle(seg).width"
+          :stroke-opacity="segmentStyle(seg).opacity"
+          :stroke-dasharray="segmentStyle(seg).dash"
+          :vector-effect="segmentStyle(seg).scaling ? undefined : 'non-scaling-stroke'"
+          :data-edge="seg.edge"
+          :data-on-ice="String(seg.onIce)"
+          :data-skid="seg.skid ? 'true' : undefined"
+        />
+      </g>
+
+      <!-- Toe-pick strikes -->
+      <template v-for="side in (['left', 'right'] as const)" :key="`tp-${side}`">
+        <g v-for="(pt, idx) in toepicks[side]" :key="`${side}-tp-${idx}`" :data-toepick="side">
+          <path
+            :d="toepickStarPath(pt.x, pt.y)"
+            :fill="COLORS[side].stroke"
+            fill-opacity="0.25"
+            :stroke="COLORS[side].stroke"
+            stroke-width="1.3"
+            vector-effect="non-scaling-stroke"
+          />
+        </g>
+      </template>
+
+      <!-- Body (top view): shadow when airborne, hips, shoulders, head with facing cue, travel arrow -->
+      <g v-if="bodyView" data-body opacity="0.75">
+        <circle
+          v-if="bodyView.shadow"
+          :cx="bodyView.shadow.cx"
+          :cy="bodyView.shadow.cy"
+          :r="bodyView.shadow.r"
+          fill="#0f172a"
+          :fill-opacity="bodyView.shadow.opacity"
+        />
+        <g v-if="bodyView.travelTransform" :transform="bodyView.travelTransform" data-travel-arrow>
+          <path d="M 34 -7 L 52 0 L 34 7 Z" fill="#16a34a" fill-opacity="0.85" />
+          <line x1="26" y1="0" x2="40" y2="0" stroke="#16a34a" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <g :transform="bodyView.hipTransform">
+          <ellipse cx="0" cy="0" rx="8" ry="17" fill="#64748b" fill-opacity="0.25" stroke="#475569" stroke-width="1" vector-effect="non-scaling-stroke" />
+        </g>
+        <g :transform="bodyView.shoulderTransform" data-shoulders>
+          <rect x="-6" y="-23" width="12" height="46" rx="6" fill="#475569" fill-opacity="0.4" />
+          <circle cx="0" cy="0" r="8.5" fill="#f1c6a8" stroke="#334155" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+          <path d="M 7.5 -4.5 L 15 0 L 7.5 4.5 Z" fill="#334155" />
+        </g>
+      </g>
+
+      <!-- Skates -->
+      <template v-for="skate in skates" :key="`skate-${skate.side}`">
+        <ellipse
+          v-if="skate.present && skate.shadow"
+          :cx="skate.shadow.cx"
+          :cy="skate.shadow.cy"
+          :rx="skate.shadow.rx"
+          :ry="skate.shadow.ry"
+          fill="#0f172a"
+          :fill-opacity="skate.shadow.opacity"
+        />
+        <g
+          v-if="skate.present"
+          :data-skate="skate.side"
+          :transform="skate.transform"
+          :data-on-ice="String(skate.pose.onIce)"
+          :data-edge="skate.pose.edge"
+        >
+          <!-- blade (runner) -->
+          <line
+            x1="-17"
+            y1="0"
+            x2="17"
+            y2="0"
+            stroke="#475569"
+            stroke-width="2"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+          <!-- boot -->
+          <path
+            d="M -15 -4.2 C -15.8 -2.5 -15.8 2.5 -15 4.2 L -4 5 C 3 6.2 9 5.8 12.5 3.6 C 14.6 2.2 14.6 -2.2 12.5 -3.6 C 9 -5.8 3 -6.2 -4 -5 Z"
+            :fill="COLORS[skate.side].fill"
+            :fill-opacity="skate.fillOpacity"
+            :stroke="COLORS[skate.side].stroke"
+            stroke-width="2"
+            :stroke-dasharray="skate.pose.onIce ? undefined : '4 3'"
+            vector-effect="non-scaling-stroke"
+          />
+          <!-- toe pick teeth at the front -->
+          <path d="M 15 -1.6 L 18.5 0 L 15 1.6 Z" :fill="skate.pose.edge === 'toepick' ? '#dc2626' : '#475569'" />
+          <!-- active edge dot -->
+          <circle
+            v-if="skate.edgeDotY !== null && skate.pose.onIce"
+            cx="2"
+            :cy="skate.edgeDotY"
+            r="2.4"
+            :fill="COLORS[skate.side].stroke"
+            stroke="#fff"
+            stroke-width="0.8"
+          />
+        </g>
+        <g v-if="skate.present" :transform="skate.textTransform" pointer-events="none">
+          <text
+            x="0"
+            y="3.4"
+            text-anchor="middle"
+            font-size="9.5"
+            font-weight="800"
+            :fill="COLORS[skate.side].stroke"
+            stroke="#fff"
+            stroke-width="2.4"
+            paint-order="stroke"
+          >
+            {{ COLORS[skate.side].label }}
+          </text>
+        </g>
+      </template>
+
+      <!-- Scale bar -->
+      <g v-if="scaleBar" data-scale-bar>
+        <line
+          :x1="scaleBar.x"
+          :y1="scaleBar.y"
+          :x2="scaleBar.x + scaleBar.len"
+          :y2="scaleBar.y"
+          stroke="#0f172a"
+          stroke-width="2.5"
+          vector-effect="non-scaling-stroke"
+        />
+        <text :x="scaleBar.x + scaleBar.len / 2" :y="scaleBar.y - scaleBar.font * 0.5" text-anchor="middle" :font-size="scaleBar.font" fill="#0f172a">
+          1 m
+        </text>
+      </g>
+    </svg>
+
+    <!-- Minimap of the whole pattern while following the skater -->
+    <svg
+      v-if="following"
+      data-minimap
+      :viewBox="`${fullBox.x} ${fullBox.y} ${fullBox.w} ${fullBox.h}`"
+      class="pointer-events-none absolute right-2 top-2 w-28 rounded-md border border-sky-200 bg-white/85 shadow-sm sm:w-36"
+      aria-hidden="true"
+    >
+      <path
+        v-for="(seg, idx) in ghostSegments.left"
+        :key="`ml-${idx}`"
+        :d="seg.pathD"
+        fill="none"
+        :stroke="COLORS.left.stroke"
+        stroke-opacity="0.5"
+        stroke-width="1.5"
+        vector-effect="non-scaling-stroke"
+      />
+      <path
+        v-for="(seg, idx) in ghostSegments.right"
+        :key="`mr-${idx}`"
+        :d="seg.pathD"
+        fill="none"
+        :stroke="COLORS.right.stroke"
+        stroke-opacity="0.5"
+        stroke-width="1.5"
+        vector-effect="non-scaling-stroke"
+      />
+      <rect
+        :x="viewBox.x"
+        :y="viewBox.y"
+        :width="viewBox.w"
+        :height="viewBox.h"
+        fill="#0ea5e9"
+        fill-opacity="0.08"
+        stroke="#0369a1"
+        stroke-width="1.5"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
   </div>
 </template>

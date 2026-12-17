@@ -9,6 +9,7 @@ import { SmartVideoPlayer } from '@/components/video'
 import { getTrickById } from '@/data'
 import { getFootworkByTrickId } from '@/data/footwork'
 import { useProgressStore } from '@/stores'
+import { footworkToMocapClip } from '@/utils/footworkTo3d'
 import { parseMocapClip } from '@/utils/mocapParser'
 
 import type { MocapClip, ProgressStatus } from '@/types'
@@ -25,6 +26,12 @@ const progressStore = useProgressStore()
 const trickId = computed(() => String(route.params.id ?? ''))
 const trick = computed(() => getTrickById(trickId.value))
 const footworkAnimation = computed(() => getFootworkByTrickId(trickId.value) ?? null)
+/** 3D skater computed from the 2D animation for tricks without a recorded 3D model. */
+const generatedClip = computed(() => {
+  if (trick.value?.mocapFile || !footworkAnimation.value) return null
+  const clip = footworkToMocapClip(footworkAnimation.value)
+  return clip ? parseMocapClip(clip, { id: clip.id, trickId: trickId.value }) : null
+})
 const resolvedPreviewImage = computed(() => {
   const path = trick.value?.previewImage
   if (!path) return null
@@ -155,6 +162,7 @@ function goBack(): void {
     :progress="progress"
     :prerequisite-tricks="prerequisiteTricks"
     :is-unlocked="isUnlocked"
+    :has3d-model="generatedClip !== null"
     @update-status="onUpdateStatus"
     @update-notes="onUpdateNotes"
     @select-trick="onSelectTrick"
@@ -164,7 +172,11 @@ function goBack(): void {
       <FootworkViewer2D :key="trick.id" :animation="footworkAnimation" />
     </template>
     <template #viewer3d>
-      <JumpViewer3D :clip="mocapClip" :loading="mocapLoading" :error="mocapError" />
+      <JumpViewer3D
+        :clip="mocapClip ?? generatedClip"
+        :loading="mocapLoading"
+        :error="mocapError"
+      />
     </template>
     <template v-if="resolvedPreviewImage" #preview>
       <figure class="overflow-hidden rounded-xl border border-slate-200 bg-slate-950 p-2 shadow-sm">

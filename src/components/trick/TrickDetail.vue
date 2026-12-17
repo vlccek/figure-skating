@@ -18,6 +18,8 @@ const props = defineProps<{
   progress: TrickProgress
   prerequisiteTricks: Array<{ id: string; name: string; status: ProgressStatus }>
   isUnlocked: boolean
+  /** Show the 3D section even without a `mocapFile` (e.g. a model generated from the 2D animation). */
+  has3dModel?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -99,8 +101,8 @@ const STATUS_LABELS: Record<ProgressStatus, string> = {
       </p>
     </section>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div class="flex flex-col gap-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div class="flex flex-col gap-6 lg:col-span-3">
         <section aria-label="Animace práce nohou">
           <h2 class="mb-2 text-lg font-semibold text-slate-900">Animace práce nohou (pohled shora)</h2>
           <slot name="footwork">
@@ -110,7 +112,7 @@ const STATUS_LABELS: Record<ProgressStatus, string> = {
           </slot>
         </section>
 
-        <section v-if="trick.mocapFile" aria-label="Interaktivní 3D model">
+        <section v-if="trick.mocapFile || has3dModel" aria-label="Interaktivní 3D model">
           <h2 class="mb-2 text-lg font-semibold text-slate-900">Interaktivní 3D model</h2>
           <slot name="viewer3d">
             <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
@@ -137,7 +139,7 @@ const STATUS_LABELS: Record<ProgressStatus, string> = {
         </section>
       </div>
 
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-6 lg:col-span-2">
         <TrickSteps :trick="trick" />
 
         <section aria-label="Tipy od trenérů">

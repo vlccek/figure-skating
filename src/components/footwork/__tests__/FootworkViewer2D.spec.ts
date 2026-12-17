@@ -138,13 +138,14 @@ describe('FootworkViewer2D', () => {
     const w = mountViewer()
     const svg = w.find('svg')
     expect(svg.exists()).toBe(true)
-    expect(svg.attributes('viewBox')).toBe('0 0 400 300')
+    // 400×300 is widened to the 16:10 canvas around the animation.
+    expect(svg.attributes('viewBox')).toBe('-40.0 0.0 480.0 300.0')
     expect(w.find('[data-skate="left"]').exists()).toBe(true)
     expect(w.find('[data-skate="right"]').exists()).toBe(true)
 
     // Jump to t=1 so all trace segments & toepicks are visible
     const scrubber = w.find('input[type="range"]')
-    await scrubber.setValue('100')
+    await scrubber.setValue('1000')
 
     const leftPaths = w.findAll('[data-trace="left"] path')
     expect(leftPaths.some((p) => p.attributes('data-on-ice') === 'true' && !p.attributes('stroke-dasharray'))).toBe(true)
@@ -153,6 +154,7 @@ describe('FootworkViewer2D', () => {
     expect(w.find('[data-toepick="right"]').exists()).toBe(true)
     expect(w.text()).toContain('Levá brusle')
     expect(w.text()).toContain('Pravá brusle')
+    await w.find('[data-toggle="legend"]').trigger('click')
     expect(w.text()).toContain('Vnější hrana')
     expect(w.text()).toContain('Ve vzduchu')
     expect(w.text()).toContain('Zoubek')
@@ -263,7 +265,7 @@ describe('FootworkViewer2D', () => {
 
   it('resets progress to 0 and pauses when animation.trickId changes', async () => {
     const w = mountViewer()
-    await w.find('input[type="range"]').setValue('60')
+    await w.find('input[type="range"]').setValue('600')
     expect(w.text()).toContain('Průběh: 60 %')
 
     await w.setProps({

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  airborneRotationDeg,
   buildFootTraceSegments,
   collectToepickPoints,
+  interpolateBodyPose,
   findActivePhase,
   interpolateFootPose,
   mirrorFootworkAnimation,
@@ -124,13 +126,25 @@ describe('buildFootTraceSegments', () => {
         pathD: 'M 0 0 L 40 20 L 80 40',
         edge: 'outside',
         onIce: true,
+        skid: false,
       },
       {
         pathD: 'M 80 40 L 120 60',
         edge: 'air',
         onIce: false,
+        skid: false,
       },
     ])
+  })
+
+  it('splits a separate segment while the blade skids', () => {
+    const keyframes: FootKeyframe[] = [
+      makeKeyframe({ t: 0, x: 0, y: 0, edge: 'flat' }),
+      makeKeyframe({ t: 0.5, x: 50, y: 0, edge: 'flat', skid: true }),
+      makeKeyframe({ t: 1, x: 80, y: 0, edge: 'flat', skid: true }),
+    ]
+    const segments = buildFootTraceSegments(keyframes, 1)
+    expect(segments.map((s) => s.skid)).toEqual([false, true])
   })
 
   it('returns empty array for fewer than two keyframes', () => {
@@ -152,6 +166,52 @@ describe('collectToepickPoints', () => {
       { t: 0.3, x: 50, y: 60 },
       { t: 0.8, x: 90, y: 100 },
     ])
+  })
+
+  it('merges a dense run of toepick keyframes at one spot into a single strike', () => {
+    const keyframes: FootKeyframe[] = [
+      makeKeyframe({ t: 0.1, x: 10, y: 10, edge: 'toepick' }),
+      makeKeyframe({ t: 0.11, x: 11, y: 10, edge: 'toepick' }),
+      makeKeyframe({ t: 0.12, x: 12, y: 11, edge: 'toepick' }),
+      makeKeyframe({ t: 0.2, x: 60, y: 10, edge: 'air', onIce: false }),
+      makeKeyframe({ t: 0.3, x: 90, y: 10, edge: 'toepick' }),
+    ]
+    expect(collectToepickPoints(keyframes, 1)).toEqual([
+      { t: 0.1, x: 10, y: 10 },
+      { t: 0.3, x: 90, y: 10 },
+    ])
+  })
+})
+
+describe('interpolateBodyPose & airborneRotationDeg', () => {
+  const body = [
+    { t: 0, x: 0, y: 0, hipDeg: 0, shoulderDeg: -10, hipHeight: 95 },
+    { t: 1, x: 100, y: 0, hipDeg: -360, shoulderDeg: -370, hipHeight: 95 },
+  ]
+
+  it('interpolates position and unwrapped multi-turn headings linearly', () => {
+    expect(interpolateBodyPose(undefined, 0.5)).toBeNull()
+    const mid = interpolateBodyPose(body, 0.5)
+    expect(mid).toEqual({ x: 50, y: 0, hipDeg: -180, shoulderDeg: -190, hipHeight: 95 })
+  })
+
+  it('measures rotation since the last blade contact only while airborne', () => {
+    const onIce = (t: number, on: boolean): FootKeyframe =>
+      makeKeyframe({ t, onIce: on, edge: on ? 'outside' : 'air' })
+    const animation: FootworkAnimation = {
+      trickId: 'jump',
+      title: 'Skok',
+      source: 'original',
+      viewBox: { width: 200, height: 100 },
+      durationSec: 2,
+      loop: false,
+      leftFoot: [onIce(0, true), onIce(0.25, false), onIce(0.75, true), onIce(1, true)],
+      rightFoot: [onIce(0, false), onIce(1, false)],
+      phases: [],
+      body,
+    }
+    expect(airborneRotationDeg(animation, 0.1)).toBeNull()
+    expect(airborneRotationDeg(animation, 0.5)).toBeCloseTo(-90)
   })
 })
 

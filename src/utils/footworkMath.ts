@@ -1,5 +1,6 @@
 import type {
   BladeEdge,
+  BodyKeyframe,
   FootKeyframe,
   FootworkAnimation,
   FootworkPhase,
@@ -16,13 +17,27 @@ export interface InterpolatedFootPose {
   direction: SkateDirection
   onIce: boolean
   weight: number
+  /** Blade height above the ice (0 when on the ice or unknown). */
+  lift: number
+  /** True while the blade skids sideways. */
+  skid: boolean
 }
 
-/** Continuous SVG polyline segment with uniform ice-contact and edge style. */
+/** Interpolated top-down pose of the skater's body. */
+export interface InterpolatedBodyPose {
+  x: number
+  y: number
+  hipDeg: number
+  shoulderDeg: number
+  hipHeight: number | null
+}
+
+/** Continuous SVG polyline segment with uniform ice-contact, edge and skid style. */
 export interface TraceSegment {
   pathD: string
   edge: BladeEdge
   onIce: boolean
+  skid: boolean
 }
 
 /** Point on the ice where a toepick strike occurs. */
@@ -43,7 +58,7 @@ function roundCoord(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-function getSortedKeyframes(keyframes: readonly FootKeyframe[]): readonly FootKeyframe[] {
+function getSortedKeyframes<K extends { t: number }>(keyframes: readonly K[]): readonly K[] {
   for (let i = 1; i < keyframes.length; i += 1) {
     if (keyframes[i]!.t < keyframes[i - 1]!.t) {
       return [...keyframes].sort((a, b) => a.t - b.t)
@@ -78,9 +93,37 @@ export function interpolateAngle(a: number, b: number, u: number): number {
   return a + shortestDelta * u
 }
 
+function poseFromKeyframe(kf: FootKeyframe, t: number): InterpolatedFootPose {
+  return {
+    t,
+    x: kf.x,
+    y: kf.y,
+    angleDeg: kf.angleDeg,
+    edge: kf.edge,
+    direction: kf.direction,
+    onIce: kf.onIce,
+    weight: clamp01(kf.weight),
+    lift: kf.lift ?? 0,
+    skid: kf.skid ?? false,
+  }
+}
+
+/** Index of the last keyframe with `kf.t <= t` (binary search on sorted keyframes). */
+function lowerIndex(sorted: readonly { t: number }[], t: number): number {
+  let lo = 0
+  let hi = sorted.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (sorted[mid]!.t <= t) lo = mid
+    else hi = mid - 1
+  }
+  return lo
+}
+
 /**
- * Linearly interpolates a skate's `(x, y, weight)` and `angleDeg` at normalized
- * time `t` (clamped to `[0, 1]`).
+ * Linearly interpolates a skate's `(x, y, weight, lift)` and `angleDeg` at normalized
+ * time `t` (clamped to `[0, 1]`). Discrete state (edge, direction, contact, skid) is
+ * taken from the keyframe at or before `t`.
  */
 export function interpolateFootPose(
   keyframes: readonly FootKeyframe[],
@@ -97,85 +140,66 @@ export function interpolateFootPose(
       direction: 'forward',
       onIce: false,
       weight: 0,
+      lift: 0,
+      skid: false,
     }
   }
 
   const sorted = getSortedKeyframes(keyframes)
   const first = sorted[0]!
-  if (sorted.length === 1 || clampedT <= first.t) {
-    return {
-      t: clampedT,
-      x: first.x,
-      y: first.y,
-      angleDeg: first.angleDeg,
-      edge: first.edge,
-      direction: first.direction,
-      onIce: first.onIce,
-      weight: clamp01(first.weight),
-    }
-  }
-
+  if (sorted.length === 1 || clampedT <= first.t) return poseFromKeyframe(first, clampedT)
   const last = sorted[sorted.length - 1]!
-  if (clampedT >= last.t) {
-    return {
-      t: clampedT,
-      x: last.x,
-      y: last.y,
-      angleDeg: last.angleDeg,
-      edge: last.edge,
-      direction: last.direction,
-      onIce: last.onIce,
-      weight: clamp01(last.weight),
-    }
-  }
+  if (clampedT >= last.t) return poseFromKeyframe(last, clampedT)
 
-  for (let i = 0; i < sorted.length - 1; i += 1) {
-    const a = sorted[i]!
-    const b = sorted[i + 1]!
-    if (clampedT <= b.t) {
-      if (clampedT === b.t) {
-        return {
-          t: clampedT,
-          x: b.x,
-          y: b.y,
-          angleDeg: b.angleDeg,
-          edge: b.edge,
-          direction: b.direction,
-          onIce: b.onIce,
-          weight: clamp01(b.weight),
-        }
-      }
+  const i = lowerIndex(sorted, clampedT)
+  const a = sorted[i]!
+  const b = sorted[Math.min(i + 1, sorted.length - 1)]!
+  if (clampedT === a.t || a === b) return poseFromKeyframe(a, clampedT)
 
-      const span = b.t - a.t
-      const u = span > 0 ? (clampedT - a.t) / span : 0
-      return {
-        t: clampedT,
-        x: a.x + (b.x - a.x) * u,
-        y: a.y + (b.y - a.y) * u,
-        angleDeg: interpolateAngle(a.angleDeg, b.angleDeg, u),
-        edge: a.edge,
-        direction: a.direction,
-        onIce: a.onIce,
-        weight: clamp01(a.weight + (b.weight - a.weight) * u),
-      }
-    }
-  }
-
+  const span = b.t - a.t
+  const u = span > 0 ? (clampedT - a.t) / span : 0
   return {
     t: clampedT,
-    x: last.x,
-    y: last.y,
-    angleDeg: last.angleDeg,
-    edge: last.edge,
-    direction: last.direction,
-    onIce: last.onIce,
-    weight: clamp01(last.weight),
+    x: a.x + (b.x - a.x) * u,
+    y: a.y + (b.y - a.y) * u,
+    angleDeg: interpolateAngle(a.angleDeg, b.angleDeg, u),
+    edge: a.edge,
+    direction: a.direction,
+    onIce: a.onIce,
+    weight: clamp01(a.weight + (b.weight - a.weight) * u),
+    lift: (a.lift ?? 0) + ((b.lift ?? 0) - (a.lift ?? 0)) * u,
+    skid: a.skid ?? false,
+  }
+}
+
+/** Interpolates the optional body track at `t`; returns `null` when there is none. */
+export function interpolateBodyPose(
+  body: readonly BodyKeyframe[] | undefined,
+  t: number,
+): InterpolatedBodyPose | null {
+  if (!body || body.length === 0) return null
+  const clampedT = clamp01(t)
+  const sorted = getSortedKeyframes(body)
+  const i = lowerIndex(sorted, clampedT)
+  const a = sorted[i]!
+  const b = sorted[Math.min(i + 1, sorted.length - 1)]!
+  const span = b.t - a.t
+  const u = span > 0 ? Math.min(Math.max((clampedT - a.t) / span, 0), 1) : 0
+  const lerp = (p: number, q: number): number => p + (q - p) * u
+  const height =
+    a.hipHeight !== undefined && b.hipHeight !== undefined ? lerp(a.hipHeight, b.hipHeight) : (a.hipHeight ?? null)
+  return {
+    x: lerp(a.x, b.x),
+    y: lerp(a.y, b.y),
+    hipDeg: lerp(a.hipDeg, b.hipDeg),
+    shoulderDeg: lerp(a.shoulderDeg, b.shoulderDeg),
+    hipHeight: height,
   }
 }
 
 /**
  * Builds SVG `M ... L ...` trace segments up to `upToT`, splitting whenever
- * `(onIce, edge)` changes and ending at the interpolated point at `upToT`.
+ * `(onIce, edge, skid)` changes and ending at the interpolated point at `upToT`.
  */
 export function buildFootTraceSegments(
   keyframes: readonly FootKeyframe[],
@@ -191,6 +215,7 @@ export function buildFootTraceSegments(
   let activePoints: Array<{ x: number; y: number }> = []
   let activeEdge: BladeEdge | null = null
   let activeOnIce: boolean | null = null
+  let activeSkid = false
 
   const flushSegment = (): void => {
     if (activePoints.length >= 2 && activeEdge !== null && activeOnIce !== null) {
@@ -202,6 +227,7 @@ export function buildFootTraceSegments(
         pathD: commands.join(' '),
         edge: activeEdge,
         onIce: activeOnIce,
+        skid: activeSkid,
       })
     }
     activePoints = []
@@ -224,10 +250,11 @@ export function buildFootTraceSegments(
       endY = a.y + (b.y - a.y) * u
     }
 
-    if (activeEdge !== a.edge || activeOnIce !== a.onIce) {
+    if (activeEdge !== a.edge || activeOnIce !== a.onIce || activeSkid !== (a.skid ?? false)) {
       flushSegment()
       activeEdge = a.edge
       activeOnIce = a.onIce
+      activeSkid = a.skid ?? false
       activePoints = [{ x: a.x, y: a.y }]
     }
 
@@ -240,18 +267,29 @@ export function buildFootTraceSegments(
   return segments
 }
 
-/** Collects all toepick contact points reached at or before `upToT`. */
+/**
+ * Collects the toepick strikes reached at or before `upToT`. Consecutive `toepick`
+ * keyframes within `mergeDistance` of the current strike belong to the same strike, so
+ * dense data yields one star per strike while sparse keyframes far apart stay separate.
+ */
 export function collectToepickPoints(
   keyframes: readonly FootKeyframe[],
   upToT: number,
+  mergeDistance = 12,
 ): ToepickPoint[] {
   const clampedT = clamp01(upToT)
   const sorted = getSortedKeyframes(keyframes)
   const points: ToepickPoint[] = []
+  let current: ToepickPoint | null = null
   for (const kf of sorted) {
-    if (kf.t <= clampedT && kf.edge === 'toepick') {
-      points.push({ t: kf.t, x: kf.x, y: kf.y })
+    if (kf.t > clampedT) break
+    if (kf.edge !== 'toepick') {
+      current = null
+      continue
     }
+    if (current && Math.hypot(kf.x - current.x, kf.y - current.y) <= mergeDistance) continue
+    current = { t: kf.t, x: kf.x, y: kf.y }
+    points.push(current)
   }
   return points
 }
@@ -266,7 +304,8 @@ function mirrorKeyframe(kf: FootKeyframe, width: number): FootKeyframe {
 
 /**
  * Mirrors a 2D footwork animation horizontally across `viewBox.width` and swaps
- * `leftFoot` and `rightFoot` so CW and CCW skaters can study both directions.
+ * `leftFoot` and `rightFoot` (and mirrors the optional body track) so CW and CCW
+ * skaters can study both directions.
  */
 export function mirrorFootworkAnimation(animation: FootworkAnimation): FootworkAnimation {
   const { width } = animation.viewBox
@@ -275,6 +314,16 @@ export function mirrorFootworkAnimation(animation: FootworkAnimation): FootworkA
     leftFoot: animation.rightFoot.map((kf) => mirrorKeyframe(kf, width)),
     rightFoot: animation.leftFoot.map((kf) => mirrorKeyframe(kf, width)),
     phases: animation.phases.map((phase) => ({ ...phase })),
+    ...(animation.body
+      ? {
+          body: animation.body.map((b) => ({
+            ...b,
+            x: roundCoord(width - b.x),
+            hipDeg: roundCoord(180 - b.hipDeg),
+            shoulderDeg: roundCoord(180 - b.shoulderDeg),
+          })),
+        }
+      : {}),
   }
 }
 
@@ -305,4 +354,56 @@ export function findActivePhase(
   }
 
   return null
+}
+
+/**
+ * While both skates are off the ice, returns how far the hips have rotated (degrees,
+ * signed: negative = anticlockwise on the ice) since the last moment a blade touched
+ * the ice; returns `null` when at least one foot is on the ice or no body track exists.
+ */
+export function airborneRotationDeg(animation: FootworkAnimation, t: number): number | null {
+  const body = animation.body
+  if (!body || body.length === 0) return null
+  const clampedT = clamp01(t)
+  const grounded = (time: number): boolean =>
+    interpolateFootPose(animation.leftFoot, time).onIce || interpolateFootPose(animation.rightFoot, time).onIce
+  if (grounded(clampedT)) return null
+  // Walk back over every foot keyframe time; the air stretch starts at the first
+  // keyframe after the last grounded one.
+  const times = [...new Set([...animation.leftFoot, ...animation.rightFoot].map((k) => k.t))]
+    .filter((time) => time <= clampedT)
+    .sort((a, b) => b - a)
+  let takeoffT = 0
+  let candidate = clampedT
+  for (const time of times) {
+    if (grounded(time)) {
+      takeoffT = candidate
+      break
+    }
+    candidate = time
+  }
+  const now = interpolateBodyPose(body, clampedT)
+  const then = interpolateBodyPose(body, takeoffT)
+  if (!now || !then) return null
+  return now.hipDeg - then.hipDeg
+}
+
+/** Index of the phase active at `t` (or -1). */
+export function findActivePhaseIndex(phases: readonly FootworkPhase[], t: number): number {
+  const active = findActivePhase(phases, t)
+  return active ? phases.indexOf(active) : -1
+}
+
+/** Width of the follow-camera window in centimetres. */
+export const FOLLOW_CAMERA_WIDTH_CM = 460
+
+/**
+ * True when the animation is metric (`unitCm`) and its pattern is clearly larger than
+ * the follow-camera window, so following the skater adds detail.
+ */
+export function canFollowAnimation(animation: FootworkAnimation): boolean {
+  const unitCm = animation.unitCm
+  if (unitCm === undefined || unitCm <= 0) return false
+  const longest = Math.max(animation.viewBox.width, animation.viewBox.height) * unitCm
+  return longest > FOLLOW_CAMERA_WIDTH_CM * 1.25
 }

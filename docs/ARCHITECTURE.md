@@ -583,3 +583,30 @@ Na detailu prvku jsou vizuály uspořádány podle důležitosti pro offline tr�
 - **2D vlastní / generované pro naše kurikulum:** `basic-stance-fall`, `marching-gliding`, `snowplow-stop`, `t-stop`, `hockey-stop`, `crazylegs`, `freestyle-360-jump`, `hydroblade`, `knee-slide-spinout`.
 - **3D z `FS-Jump3D` / `AthletePose3D` (CC BY-NC, Human3.6M 17 kloubů):** reálná data pro 5 skoků (`salchow-jump`, `toe-loop-jump`, `loop-jump`, `flip-jump`, `axel-jump`).
 - **3D doplněné / generované jinými modely:** `waltz-jump` (v `T18`), plus výhledově piruety a freestyle prvky; uživatel si navíc v `T20` může do prohlížeče nahrát vlastní stažený nebo vygenerovaný Human3.6M / FS-Jump3D JSON.
+
+---
+
+## 9. Footwork v2 — deklarativní builder pohybů a nový přehrávač (`T21`)
+
+Ručně psané řídké keyframy (Wave 3) nahradil **deklarativní popis pohybu** (`MoveSpec`) a builder `src/utils/footworkBuilder.ts`. Podrobný autorský průvodce: [`docs/FOOTWORK.md`](./FOOTWORK.md).
+
+```
+MoveSpec (src/data/footwork/moves/*.ts)
+  ├─ path:  dráha boků (line / arc / spin / hold), plynulý průběh rychlosti
+  ├─ body:  natočení boků a ramen vůči směru jízdy, výška boků
+  └─ left/right: nohy vůči bokům (rámec 'path' nebo 'body'), kontakt, zoubek s přišpendlením
+        │  buildFootworkAnimation()  — ~60 vzorků/s, cm, auto-orientace a ořez viewBoxu
+        ▼
+FootworkAnimation (unitCm = 1, body[], dense leftFoot/rightFoot)
+  ├─ hrany odvozené z křivosti stopy každé brusle (pravidlo lobeSense), smyky, směr, váha
+        ▼
+FootworkViewer2D
+  ├─ IceTraceSvg      kamera „sledovat bruslaře“ + minimapa / celá dráha, mřížka 1 m, tělo, brusle, smyky, zoubky
+  ├─ FootStatusPanel  stav každé brusle česky + otočení ve vzduchu
+  ├─ FootworkControls ⏮ ▶ ⏭, rychlosti, zrcadlení, časová osa po fázích, karta „Fáze n / N“
+  └─ FootworkLegend   legenda a klávesové zkratky (mezerník, ←/→, ,/.)
+```
+
+- **Typy:** `src/types/footwork.ts` rozšířen pouze o volitelná pole (`FootKeyframe.lift`, `FootKeyframe.skid`, `BodyKeyframe`, `FootworkAnimation.body`, `FootworkAnimation.unitCm`). Starší data bez těchto polí se dál vykreslí (bez kamery a měřítka).
+- **Výkon:** animace se staví líně při prvním otevření prvku a cachují se (`getFootworkByTrickId`).
+- **Kontrola kvality:** `bun scripts/footwork-preview.ts out.html [ids]` vytvoří kontaktní arch (časová osa hran, stopy, tělo, brusle). Testy `src/data/footwork/__tests__/footwork.spec.ts` hlídají pokrytí, fáze, doskoky skoků na PZven, počet otáček a vystředění piruet.

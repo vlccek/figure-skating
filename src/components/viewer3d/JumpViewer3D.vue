@@ -13,6 +13,14 @@ import SkeletonCanvas from './SkeletonCanvas.vue'
  * play/pause + stepping state, local custom JSON upload (FS-Jump3D / H36M),
  * and clean loading/error/empty states.
  */
+/** Czech labels for the clip's data source. */
+const SOURCE_LABELS: Record<string, string> = {
+  'FS-Jump3D': 'FS-Jump3D (reálný 3D záznam)',
+  AthletePose3D: 'AthletePose3D (reálný 3D záznam)',
+  'figureskating-guide': 'figureskating.guide (trenérsky ověřený model)',
+  generated: 'vypočteno z 2D animace práce nohou',
+}
+
 const props = withDefaults(
   defineProps<{
     clip: MocapClip | null
@@ -329,7 +337,7 @@ function restoreDefaultClip(): void {
         </button>
       </div>
       <span v-if="effectiveClip" class="text-[11px] text-slate-400">
-        Zdroj: {{ effectiveClip.source }}
+        Zdroj: {{ SOURCE_LABELS[effectiveClip.source] ?? effectiveClip.source }}
       </span>
     </div>
   </section>

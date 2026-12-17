@@ -23,6 +23,28 @@ export interface FootKeyframe {
   onIce: boolean
   /** Relative body weight on this skate (0..1). */
   weight: number
+  /** Optional height of the blade above the ice in centimetres (0 = on the ice). */
+  lift?: number
+  /** Optional: the blade is skidding sideways across its line (stops, two-foot turn). */
+  skid?: boolean
+}
+
+/**
+ * Optional top-down pose of the skater's body (hip centre and facing directions),
+ * sampled on the same normalized timeline as the foot keyframes.
+ */
+export interface BodyKeyframe {
+  /** Normalized progress along the animation (0..1). */
+  t: number
+  /** Hip centre in viewBox coordinates. */
+  x: number
+  y: number
+  /** Facing direction of the hips in degrees (same convention as `FootKeyframe.angleDeg`, unwrapped). */
+  hipDeg: number
+  /** Facing direction of the shoulders in degrees (unwrapped). */
+  shoulderDeg: number
+  /** Optional hip height above the ice in centimetres (jump height / knee bend cue). */
+  hipHeight?: number
 }
 
 /** Named instructional phase within a 2D footwork animation. */
@@ -45,4 +67,11 @@ export interface FootworkAnimation {
   rightFoot: FootKeyframe[]
   phases: FootworkPhase[]
   notes?: string
+  /** Optional body (hips/shoulders) track for drawing the skater's orientation. */
+  body?: BodyKeyframe[]
+  /**
+   * Optional real-world scale: centimetres per viewBox unit. When present the viewer
+   * shows a metric scale bar and can follow the skater with a zoomed camera.
+   */
+  unitCm?: number
 }

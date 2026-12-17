@@ -69,7 +69,7 @@ Každý prvek definuje pole `prerequisites: string[]`, které tvoří **orientov
 | ID | Český název | Anglický název | Styl | Brusle | Prerekvizity | 3D Mocap | Stručný popis |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `three-turn` | Trojkový obrat | Three-Turn | `figure` | `both` | `forward-edges`, `two-foot-turn` | `—` | Obrat o 180° na jedné noze ze jízdy vpřed do jízdy vzad se změnou hrany (tvar čísla 3). |
-| `one-foot-spin` | Pirueta na jedné noze | One-Foot Upright Spin | `figure` | `figure` | `two-foot-spin`, `three-turn` | `—` | Nájezd na levou vnější hranu, zcentrování na bříšku chodidla a sbalení paží do osy. |
+| `one-foot-spin` | Přední pirueta na jedné noze | One-Foot Upright Spin | `figure` | `figure` | `two-foot-spin`, `three-turn` | `—` | Nájezd na levou vnější hranu, zcentrování na bříšku chodidla a sbalení paží do osy. |
 | `waltz-jump` | Kadet (Valčíkový skok) | Waltz Jump | `figure` | `figure` | `bunny-hop`, `three-turn` | *(plánováno)* | Půlotáčkový skok z levé vnější hrany vpřed s výjezdem na pravou vnější hranu vzad. |
 | `salchow-jump` | Salchow | Salchow Jump | `figure` | `figure` | `waltz-jump`, `three-turn` | `/mocap/salchow-mock.json` | Jednootáčkový skok z levé vnitřní hrany vzad s došvihem pravého kolene a výjezdem vzad. |
 | `toe-loop-jump` | Toeloop | Toe Loop Jump | `figure` | `figure` | `waltz-jump`, `three-turn` | *(plánováno)* | Skok z pravé vnější hrany vzad s odrazem zapíchnutím levého zoubku do ledu. |
@@ -83,8 +83,9 @@ Každý prvek definuje pole `prerequisites: string[]`, které tvoří **orientov
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `loop-jump` | Rittberger (Loop) | Loop Jump | `figure` | `figure` | `salchow-jump`, `backward-crossovers` | *(plánováno)* | Skok přímo z pravé vnější hrany vzad se zkříženýma nohama před odrazem a výjezdem na tutéž nohu. |
 | `flip-jump` | Flip | Flip Jump | `figure` | `figure` | `toe-loop-jump`, `salchow-jump` | *(plánováno)* | Skok z levé vnitřní hrany vzad po trojkovém obratu nebo mohawku s píchnutím pravého zoubku. |
+| `lutz-jump` | Lutz | Lutz Jump | `figure` | `figure` | `flip-jump`, `backward-crossovers` | `—` | Skok s píchnutím pravého zoubku z dlouhé levé vnější hrany vzad; rotace jde proti oblouku nájezdu. |
 | `axel-jump` | Axel | Axel Jump | `figure` | `figure` | `waltz-jump`, `loop-jump`, `one-foot-spin` | *(plánováno)* | Jediný základní skok s odrazem vpřed a 1,5 otáčkou ve vzduchu na pravou vnější hranu vzad. |
-| `sit-spin` | Pirueta v sedu | Sit Spin | `figure` | `figure` | `one-foot-spin` | `—` | Snížení těžiště v piruetě tak, aby stehno stojné nohy bylo rovnoběžně s ledem a volná noha vpředu. |
+| `sit-spin` | Přední pirueta v sedu | Sit Spin | `figure` | `figure` | `one-foot-spin` | `—` | Snížení těžiště v piruetě tak, aby stehno stojné nohy bylo rovnoběžně s ledem a volná noha vpředu. |
 | `hydroblade` | Hydroblade | Hydroblade | `freestyle` | `both` | `forward-edges`, `backward-crossovers`, `spread-eagle` | `—` | Extrémně hluboký skluz na vnitřní hraně vzad s těžištěm těsně nad ledem a kříženou volnou nohou. |
 | `knee-slide-spinout` | Freestyle skluz po koleni a výjezd | Knee Slide Spinout | `freestyle` | `hockey` | `hockey-stop`, `freestyle-360-jump` | `—` | Kontrolovaný skluz po jednom koleni s přechodem do dynamického výjezdu přes otočku. |
 
@@ -136,6 +137,8 @@ flowchart LR
     BC --> LJ
     TLJ --> FJ["3: flip-jump"]
     SJ --> FJ
+    FJ --> LZ["3: lutz-jump"]
+    BC --> LZ
     WJ --> AJ["3: axel-jump"]
     LJ --> AJ
     OFS --> AJ

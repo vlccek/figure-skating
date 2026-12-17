@@ -29,6 +29,7 @@
    - měkká kolena a časové vyhlazení.
 6. **Tempo 3D:** 16 rigů z figureskating.guide se přehrávalo 1,25–2,5× rychleji a obsahovalo skoky v poloze. Rigy jsou odstraněné (`public/mocap/*.json`, `mocapFile` v `tricks.json`) a tyto prvky dostávají 3D vypočtené z 2D. Reálný záznam (FS-Jump3D) zůstává u 5 skoků. Filtr kurikula se proto jmenuje „Pouze se skutečným 3D záznamem“ a štítek karty „3D záznam“.
 
+8. **Nový skok Lutz** (`lutz-jump`, 2D animace + vypočtené 3D) a označení piruet jako přední.
 7. **Texty kurikula** (`tricks.json`): opravené fyzikálně chybné hrany a náklony (překládání vpřed i vzad, T-stop, hokejové zastavení, hrany vpřed, mohawk, skluz na jedné noze).
 
 ## Soubory

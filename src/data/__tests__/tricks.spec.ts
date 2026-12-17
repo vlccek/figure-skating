@@ -37,8 +37,8 @@ function loadMocapFile(mocapPath: string): MocapClip {
 }
 
 describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
-  it('contains 44 tricks total (32 core incl. bracket/rocker/counter + 12 FSIKS)', () => {
-    expect(tricks).toHaveLength(44);
+  it('contains 45 tricks total (33 core incl. bracket/rocker/counter + 12 FSIKS)', () => {
+    expect(tricks).toHaveLength(45);
   });
 
   it('has unique trick ids matching the kebab-case pattern', () => {
@@ -49,7 +49,7 @@ describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
     }
   });
 
-  it('covers all levels 0..3 with expected counts (7/10/13/14)', () => {
+  it('covers all levels 0..3 with expected counts (7/10/13/15)', () => {
     const counts = new Map<number, number>();
     for (const trick of tricks) {
       counts.set(trick.level, (counts.get(trick.level) ?? 0) + 1);
@@ -57,16 +57,16 @@ describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
     expect(counts.get(0)).toBe(7);
     expect(counts.get(1)).toBe(10);
     expect(counts.get(2)).toBe(13);
-    expect(counts.get(3)).toBe(14);
+    expect(counts.get(3)).toBe(15);
   });
 
-  it('covers all styles basics (12), figure (14) and freestyle (18)', () => {
+  it('covers all styles basics (12), figure (15) and freestyle (18)', () => {
     const counts = new Map<string, number>();
     for (const trick of tricks) {
       counts.set(trick.style, (counts.get(trick.style) ?? 0) + 1);
     }
     expect(counts.get('basics')).toBe(12);
-    expect(counts.get('figure')).toBe(14);
+    expect(counts.get('figure')).toBe(15);
     expect(counts.get('freestyle')).toBe(18);
   });
 
@@ -150,7 +150,7 @@ describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
     }
   });
 
-  it('provides a 2D footwork animation for every single one of the 44 tricks', () => {
+  it('provides a 2D footwork animation for every single one of the 45 tricks', () => {
     for (const trick of tricks) {
       const footwork = getFootworkByTrickId(trick.id);
       expect(footwork, `missing 2D footwork animation for ${trick.id}`).toBeDefined();

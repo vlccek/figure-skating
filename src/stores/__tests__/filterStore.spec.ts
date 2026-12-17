@@ -28,7 +28,7 @@ describe('normalizeForSearch', () => {
 describe('useFilterStore – filteredTricks', () => {
   it('returns all tricks when no filter is set', () => {
     const store = useFilterStore()
-    expect(store.filteredTricks).toHaveLength(44)
+    expect(store.filteredTricks).toHaveLength(45)
     expect(store.activeFilterCount).toBe(0)
   });
 
@@ -145,6 +145,6 @@ describe('useFilterStore – filteredTricks', () => {
       onlyUnlocked: false,
     })
     expect(store.activeFilterCount).toBe(0)
-    expect(store.filteredTricks).toHaveLength(44)
+    expect(store.filteredTricks).toHaveLength(45)
   });
 })

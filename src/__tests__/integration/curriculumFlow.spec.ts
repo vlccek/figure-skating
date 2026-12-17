@@ -18,8 +18,8 @@ describe('curriculum flow', () => {
     const { wrapper, router } = await mountApp('/')
     await flushPromises()
 
-    // All 44 tricks (29 core + 3 turns + 12 FSIKS) are rendered on the home view.
-    expect(curriculumCards(wrapper).length).toBe(44)
+    // All 45 tricks (30 core + 3 turns + 12 FSIKS) are rendered on the home view.
+    expect(curriculumCards(wrapper).length).toBe(45)
 
     // Enable "Pouze se skutečným 3D záznamem" → the 5 jumps with real FS-Jump3D motion capture remain.
     const only3d = wrapper.findAll('label').find((label) => label.text().includes('Pouze se skutečným 3D záznamem'))
@@ -84,7 +84,7 @@ describe('curriculum flow', () => {
     await flushPromises()
     const marchingCard = curriculumCards(app.wrapper).find((card) => card.text().includes('Chůze na ledě'))
     expect(marchingCard?.text()).not.toContain('Vyžaduje prerekvizity')
-    expect(app.wrapper.text()).toContain('1 / 44 prvků')
+    expect(app.wrapper.text()).toContain('1 / 45 prvků')
 
     await app.router.push('/trick/basic-stance-fall')
     await waitForRoute(app.router, '/trick/basic-stance-fall')
@@ -102,7 +102,7 @@ describe('curriculum flow', () => {
 
     await wrapper.findAll('button').find((button) => button.text().includes('Zpět na kurikulum'))?.trigger('click')
     await waitForRoute(router, '/')
-    expect(curriculumCards(wrapper).length).toBe(44)
+    expect(curriculumCards(wrapper).length).toBe(45)
     wrapper.unmount()
   })
 })

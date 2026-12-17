@@ -563,9 +563,9 @@
   },
   {
     "id": "one-foot-spin",
-    "name": "Pirueta na jedné noze",
+    "name": "Přední pirueta na jedné noze",
     "englishName": "One-Foot Upright Spin",
-    "summary": "Nájezd na levou vnější hranu, zcentrování na bříšku chodidla a sbalení paží do osy.",
+    "summary": "Přední pirueta (stojka): točí se na levé noze, do které se najíždí vpřed. Nájezd na levou vnější hranu, zcentrování na bříšku chodidla a sbalení paží do osy.",
     "style": "figure",
     "level": 2,
     "skateType": "figure",
@@ -580,6 +580,7 @@
       "Výjezd proveď na pravé vnější hraně vzad s plynulým rozbalením paží."
     ],
     "tips": [
+      "Přední pirueta se točí na levé noze (na té, na které přijíždíš vpřed); zadní pirueta se točí na pravé noze vzad, stejně jako se dopadá ze skoků. Při rotaci proti směru hodinových ručiček.",
       "Střed rotace je bříško stojné brusle; oční fixace na jednom bodě pomáhá proti závrati.",
       "Počet otáček zvyšuj postupně; kvalitní jedna otáčka je cennější než tři rozházené."
     ],
@@ -893,6 +894,43 @@
     "mocapFile": "/mocap/flip.json"
   },
   {
+    "id": "lutz-jump",
+    "name": "Lutz",
+    "englishName": "Lutz Jump",
+    "summary": "Skok s píchnutím pravého zoubku z dlouhé levé vnější hrany vzad; rotace jde proti oblouku nájezdu.",
+    "style": "figure",
+    "level": 3,
+    "skateType": "figure",
+    "prerequisites": [
+      "flip-jump",
+      "backward-crossovers"
+    ],
+    "steps": [
+      "Po překládání vzad najeď dlouhým mělkým obloukem na levé vnější hraně vzad, pravá noha natažená vzadu.",
+      "Ramena drž proti oblouku: levé rameno a paže vzadu ve směru jízdy, pravá paže vpředu; hrana musí zůstat vnější.",
+      "Pokrč levé koleno a zapíchni pravý zoubek daleko za sebe, zhruba na prodloužení stopy.",
+      "Odraz se přes zoubek a otoč se proti směru oblouku nájezdu (proti směru hodinových ručiček) o jednu otáčku.",
+      "Dopadni na pravou vnější hranu vzad do pokrčeného kolene, levá noha natažená vzadu."
+    ],
+    "tips": [
+      "Lutz je protirotační skok: oblouk nájezdu se točí jedním směrem, skok druhým. Proto je tak důležité nepřetočit ramena dřív, než zoubek zapíchneš.",
+      "Nácvik: dlouhá levá vnější hrana vzad s klidnými rameny, nejdřív bez skoku, jen s přiložením zoubku."
+    ],
+    "commonMistakes": [
+      {
+        "mistake": "Přetočení na vnitřní hranu (tzv. flutz)",
+        "cause": "Ramena se začnou otáčet do skoku dřív než odraz, nůž se překlopí z vnější na vnitřní hranu a ze skoku je flip.",
+        "fix": "Drž levé rameno vzadu až do zapíchnutí zoubku a hlídej vnější hranu v mělkém, dlouhém oblouku."
+      },
+      {
+        "mistake": "Zoubek zapíchnutý křížem za levou nohu",
+        "cause": "Pravá noha jde při zapíchnutí přes stopu místo rovně dozadu.",
+        "fix": "Zoubek zapichuj na prodloužení stopy, ne za levou patu, a boky nech přejet nad zoubek."
+      }
+    ],
+    "videoSegments": []
+  },
+  {
     "id": "axel-jump",
     "name": "Axel",
     "englishName": "Axel Jump",
@@ -932,9 +970,9 @@
   },
   {
     "id": "sit-spin",
-    "name": "Pirueta v sedu",
+    "name": "Přední pirueta v sedu",
     "englishName": "Sit Spin",
-    "summary": "Snížení těžiště v piruetě tak, aby stehno stojné nohy bylo rovnoběžně s ledem a volná noha vpředu.",
+    "summary": "Přední pirueta v sedu na levé noze: snížení těžiště tak, aby stehno stojné nohy bylo rovnoběžně s ledem a volná noha vpředu.",
     "style": "figure",
     "level": 3,
     "skateType": "figure",
@@ -948,6 +986,7 @@
       "Při výjezdu se plynule zvedni z piruety do jízdy na vnější hraně vzad."
     ],
     "tips": [
+      "Přední pirueta se točí na levé noze (na té, na které přijíždíš vpřed); zadní pirueta se točí na pravé noze vzad, stejně jako se dopadá ze skoků. Při rotaci proti směru hodinových ručiček.",
       "Hloubka sedu vzniká z kolene, ne z ohnutí trupu — trup drž vzpřímený.",
       "Sed si nacvič na místě bez rotace (výdrž v sedu), potom přidej rotaci."
     ],

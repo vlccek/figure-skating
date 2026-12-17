@@ -397,6 +397,55 @@ const flipJump: MoveSpec = {
   ],
 }
 
+const lutzJump: MoveSpec = {
+  trickId: 'lutz-jump',
+  title: 'Lutz (LZven + pravý zoubek → 1 otáčka proti oblouku → PZven)',
+  source: 'original',
+  notes: 'Dlouhý mělký oblouk na levé vnější vzad (po směru hodinových ručiček), ramena drží proti oblouku, pravý zoubek zapíchnutý daleko za tělem na prodloužení stopy, odraz a jedna otáčka proti směru nájezdu, doskok na pravou vnější vzad.',
+  durationSec: 6.4,
+  path: [
+    { kind: 'arc', radius: 420, turn: 34, time: 0.36 },
+    { kind: 'arc', radius: 320, turn: 22, time: 0.22 },
+    { kind: 'line', len: 80, time: 0.08 },
+    { kind: 'arc', radius: 260, turn: -50, time: 0.16 },
+    { kind: 'arc', radius: 300, turn: -45, time: 0.18 },
+  ],
+  body: [
+    // Backward; the shoulders are held clockwise of the hips (against the jump's rotation).
+    { t: 0, hipYaw: -180, shoulderYaw: -164, rise: -4 },
+    { t: 0.3, hipYaw: -180, shoulderYaw: -150, rise: -8 },
+    { t: 0.49, hipYaw: -180, shoulderYaw: -152, rise: -16 },
+    { t: 0.525, hipYaw: -180, shoulderYaw: -172, rise: -15 },
+    { t: 0.54, hipYaw: -182, shoulderYaw: -192, rise: -14 },
+    { t: 0.58, hipYaw: -198, shoulderYaw: -250, rise: 4 },
+    ...singleJumpBody(0.58, 0.66),
+  ],
+  left: [
+    { t: 0, n: 4, yaw: -180, contact: 'blade', edge: 'O' },
+    { t: 0.56, n: 4, yaw: -180 },
+    { t: 0.58, frame: 'body', a: 0, n: -4, yaw: 0, lift: 6, contact: 'air' },
+    { t: 0.62, a: 0, n: -6, lift: 40 },
+    ...freeLegAfterLanding(0.66),
+  ],
+  right: [
+    { t: 0, frame: 'body', a: -40, n: 10, yaw: 0, lift: 16, contact: 'air' },
+    { t: 0.36, a: -44, n: 10, lift: 18 },
+    { t: 0.49, a: -56, n: 8, lift: 14 },
+    { t: 0.525, a: -58, n: 6, yaw: 8, lift: 3 },
+    { t: 0.54, a: -58, n: 6, yaw: 20, lift: 0, contact: 'pick', pin: true },
+    { t: 0.58, a: 6, n: 6, yaw: 0, lift: 20, contact: 'air' },
+    { t: 0.62, a: 2, n: 6, lift: 48 },
+    ...rboLanding(0.66),
+  ],
+  phases: [
+    { label: 'Nájezd vzad', startT: 0, endT: 0.3, cue: 'Dlouhý mělký oblouk na levé vnější hraně vzad, pravá noha natažená vzadu.' },
+    { label: 'Hrana a ramena', startT: 0.3, endT: 0.49, cue: 'Levé rameno vzadu, pravá paže vpředu — ramena drž proti oblouku a hranu nepřetoč na vnitřní.' },
+    { label: 'Zapíchnutí zoubku', startT: 0.49, endT: 0.58, cue: 'Pokrč levé koleno a zapíchni pravý zoubek daleko za sebe na prodloužení stopy.' },
+    { label: 'Odraz a otáčka', startT: 0.58, endT: 0.66, cue: 'Přes zoubek nahoru a otoč se proti oblouku nájezdu, paže sbal k tělu.' },
+    { label: 'Doskok a výjezd', startT: 0.66, endT: 1, cue: 'Dopadni na pravou vnější hranu vzad do pokrčeného kolene, levá noha jde dozadu.' },
+  ],
+}
+
 const axelJump: MoveSpec = {
   trickId: 'axel-jump',
   title: 'Axel (LVven → 1½ otáčky → PZven)',
@@ -574,7 +623,7 @@ function spinPath(spinTurns: number, spinTime: number): MoveSpec['path'] {
 
 const oneFootSpin: MoveSpec = {
   trickId: 'one-foot-spin',
-  title: 'Pirueta na jedné noze (stojka)',
+  title: 'Přední pirueta na jedné noze (stojka, levá noha)',
   source: 'figureskating-guide',
   notes: 'Nájezd LVven, trojka, zužující se oblouk na LZdov, vystředění, otáčení na místě a výjezd na PZven.',
   durationSec: 5.2,
@@ -622,7 +671,7 @@ const oneFootSpin: MoveSpec = {
 
 const sitSpin: MoveSpec = {
   trickId: 'sit-spin',
-  title: 'Pirueta v sedu',
+  title: 'Přední pirueta v sedu (levá noha)',
   source: 'figureskating-guide',
   notes: 'Vstup jako u stojky (LVven, trojka, LZdov), ve vystředění hluboký sed se stehnem rovnoběžně s ledem a volnou nohou nataženou vpřed, zvednutí a výjezd na PZven.',
   durationSec: 6.4,
@@ -782,6 +831,7 @@ export const FIGURE_MOVES: MoveSpec[] = [
   toeLoopJump,
   loopJump,
   flipJump,
+  lutzJump,
   axelJump,
   sitSpin,
   bracketTurn,

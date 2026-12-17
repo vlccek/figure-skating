@@ -88,6 +88,25 @@ function freeLegAfterLanding(t1: number): FootKey[] {
   ]
 }
 
+/**
+ * Free leg carried through a one-foot turn whose cusp is at `t` (hips turning over
+ * `t ± w`). `s` is +1 for a right free leg, −1 for a left one. The free foot is held
+ * just behind the skating heel, over the tracing (2 cm toward the skating side of the hip
+ * centre), and drawn in close before the turn. Because it sits on the tracing rather than
+ * beside it, it pivots with the hips and the skating foot as one piece and stays on the
+ * line of the tracing — behind the skating foot going in, ahead of it (behind the body)
+ * coming out — instead of jumping from one side of the skating foot to the other.
+ */
+function freeLegThroughTurn(s: 1 | -1, t: number, w: number, from = 0): FootKey[] {
+  return [
+    { t: from, frame: 'body', a: -40, n: 0, yaw: 0, lift: 16, contact: 'air' },
+    { t: t - 7 * w, a: -28, n: -2 * s, lift: 14 },
+    { t: t - w, a: -19, n: -2 * s, lift: 18 },
+    { t: t + w, a: -19, n: -2 * s, lift: 18 },
+    { t: t + 6 * w, a: -30, n: -1 * s, lift: 18 },
+  ]
+}
+
 const threeTurn: MoveSpec = {
   trickId: 'three-turn',
   title: 'Trojkový obrat (LVven → LZdov)',
@@ -105,17 +124,10 @@ const threeTurn: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.501, w: 0.02, nIn: -4, nApex: -14, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+    ...cusp({ t: 0.501, w: 0.02, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
     { t: 1, n: 4, yaw: -180 },
   ],
-  right: [
-    { t: 0, frame: 'body', a: -40, n: 10, yaw: 0, lift: 16, contact: 'air' },
-    { t: 0.3, a: -26, n: 10, lift: 12 },
-    { t: 0.48, a: -12, n: 12, lift: 10 },
-    { t: 0.53, a: -10, n: 12, lift: 10 },
-    { t: 0.75, a: -32, n: 10, lift: 16 },
-    { t: 1, a: -40, n: 10, lift: 18 },
-  ],
+  right: [...freeLegThroughTurn(1, 0.5, 0.02), { t: 1, a: -40, n: 2, lift: 20 }],
   phases: [
     { label: 'Nájezd po vnější hraně', startT: 0, endT: 0.3, cue: 'Jeď čistým obloukem na levé vnější hraně vpřed, volná noha za tělem.' },
     { label: 'Natočení ramen', startT: 0.3, endT: 0.48, cue: 'Pokrč koleno a natoč ramena do kruhu, volný bok drž vzadu.' },
@@ -141,7 +153,7 @@ const waltzJump: MoveSpec = {
     { t: 0.14, hipYaw: 6, shoulderYaw: 20, rise: -16 },
     { t: 0.25, hipYaw: 2, shoulderYaw: 10, rise: -10 },
     { t: 0.3, hipYaw: -8, shoulderYaw: -2, rise: 4 },
-    { t: 0.32, hipYaw: -26, shoulderYaw: -18, rise: 20 },
+    { t: 0.32, hipYaw: -26, shoulderYaw: -18, rise: 12 },
     { t: 0.36, hipYaw: -70, shoulderYaw: -56, rise: 34 },
     { t: 0.39, hipYaw: -110, shoulderYaw: -98, rise: 38 },
     { t: 0.42, hipYaw: -158, shoulderYaw: -142, rise: 20 },
@@ -154,8 +166,10 @@ const waltzJump: MoveSpec = {
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
     { t: 0.2, edge: 'O' },
     { t: 0.3, n: -4, yaw: 0 },
-    { t: 0.32, frame: 'body', a: 0, n: -6, yaw: 0, lift: 8, contact: 'air' },
-    { t: 0.39, a: -4, n: -8, lift: 34 },
+    { t: 0.32, frame: 'body', a: 0, n: -6, yaw: 0, lift: 10, contact: 'air' },
+    { t: 0.345, a: -2, n: -7, lift: 32 },
+    { t: 0.375, a: -4, n: -8, lift: 42 },
+    { t: 0.4, a: -10, n: -9, lift: 38 },
     { t: 0.42, a: -20, n: -10, lift: 30 },
     { t: 0.48, a: -40, n: -10, lift: 24 },
     { t: 1, a: -48, n: -10, lift: 26 },
@@ -201,7 +215,7 @@ const ENTRY_THREE_BODY: BodyKey[] = [
 ]
 const ENTRY_THREE_LEFT: FootKey[] = [
   { t: 0, n: -4, yaw: 0, contact: 'blade' },
-  ...cusp({ t: 0.22, w: 0.014, nIn: -4, nApex: -14, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+  ...cusp({ t: 0.22, w: 0.014, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
   { t: 0.44, n: 4, yaw: -180 },
   { t: 0.5, edge: 'I' },
   { t: 0.56, n: 4, yaw: -180 },
@@ -209,13 +223,7 @@ const ENTRY_THREE_LEFT: FootKey[] = [
   { t: 0.62, a: 0, n: -6, lift: 40 },
   ...freeLegAfterLanding(0.66),
 ]
-const ENTRY_THREE_FREE: FootKey[] = [
-  { t: 0, frame: 'body', a: -40, n: 10, yaw: 0, lift: 16, contact: 'air' },
-  { t: 0.12, a: -28, n: 10, lift: 12 },
-  { t: 0.205, a: -12, n: 12, lift: 10 },
-  { t: 0.25, a: -14, n: 12, lift: 10 },
-  { t: 0.36, a: -42, n: 12, lift: 18 },
-]
+const ENTRY_THREE_FREE: FootKey[] = [...freeLegThroughTurn(1, 0.22, 0.015), { t: 0.36, a: -42, n: 10, lift: 18 }]
 
 const salchowJump: MoveSpec = {
   trickId: 'salchow-jump',
@@ -278,10 +286,7 @@ const toeLoopJump: MoveSpec = {
     ...singleJumpBody(0.58, 0.66),
   ],
   left: [
-    { t: 0, frame: 'body', a: -40, n: -10, yaw: 0, lift: 16, contact: 'air' },
-    { t: 0.12, a: -28, n: -10, lift: 12 },
-    { t: 0.205, a: -12, n: -12, lift: 10 },
-    { t: 0.25, a: -14, n: -12, lift: 10 },
+    ...freeLegThroughTurn(-1, 0.22, 0.015),
     { t: 0.33, a: -38, n: -8, lift: 20 },
     { t: 0.43, a: -42, n: -8, lift: 20 },
     { t: 0.49, a: -54, n: -10, lift: 14 },
@@ -293,7 +298,7 @@ const toeLoopJump: MoveSpec = {
   ],
   right: [
     { t: 0, n: 4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.22, w: 0.014, nIn: 4, nApex: -8, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'I', edgeOut: 'O' }),
+    ...cusp({ t: 0.22, w: 0.014, nIn: 4, nApex: -8, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'I', edgeOut: 'O' }),
     { t: 0.48, n: -4, yaw: -180 },
     { t: 0.5, edge: 'O' },
     { t: 0.56, n: -4, yaw: -180 },
@@ -540,8 +545,8 @@ const twoFootSpin: MoveSpec = {
   right: [
     { t: 0, frame: 'body', a: 0, n: 12, yaw: 0, contact: 'blade' },
     { t: 0.3, a: 0, n: 11 },
-    { t: 0.76, a: 0, n: 11 },
-    { t: 0.88, a: 0, n: 12 },
+    { t: 0.76, a: 0, n: 11, edge: 'O' },
+    { t: 0.88, a: 0, n: 12, edge: 'auto' },
     { t: 0.92, a: 16, n: 14, lift: 10, contact: 'air' },
     { t: 1, a: 22, n: 14, lift: 14 },
   ],
@@ -588,8 +593,8 @@ const oneFootSpin: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.225, w: 0.012, nIn: -4, nApex: -14, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
-    { t: 0.37, n: 2, yaw: -180 },
+    ...cusp({ t: 0.225, w: 0.012, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+    { t: 0.37, n: 4, yaw: -180 },
     { t: 0.47, n: -4, yaw: -180 },
     { t: 0.87, n: -4, yaw: -180 },
     { t: 0.885, frame: 'body', a: -4, n: -10, yaw: 0, lift: 8, contact: 'air' },
@@ -600,8 +605,8 @@ const oneFootSpin: MoveSpec = {
     { t: 0.213, a: -14, n: 12, lift: 10 },
     { t: 0.3, a: 30, n: 24, lift: 18 },
     { t: 0.47, a: 26, n: 22, lift: 22 },
-    { t: 0.58, a: 4, n: 6, lift: 40 },
-    { t: 0.85, a: 4, n: 6, lift: 40 },
+    { t: 0.58, a: 10, n: 8, lift: 16 },
+    { t: 0.85, a: 10, n: 8, lift: 16 },
     { t: 0.865, a: 2, n: 12, lift: 8 },
     { t: 0.875, frame: 'path', a: -2, n: -12, yaw: -180, lift: 0, contact: 'blade', edge: 'O' },
     { t: 0.93, edge: 'auto' },
@@ -611,7 +616,7 @@ const oneFootSpin: MoveSpec = {
     { label: 'Nájezd a trojka', startT: 0, endT: 0.25, cue: 'Levá vnější vpřed, ramena do kruhu, trojkou přejdi na levou vnitřní vzad.' },
     { label: 'Zužující se oblouk', startT: 0.25, endT: 0.47, cue: 'Oblouk se stáčí do malého kruhu, volná noha je široko vpředu a táhne rotaci.' },
     { label: 'Vystředění', startT: 0.47, endT: 0.58, cue: 'Boky se přestanou posouvat — točíš se na přední části nože, na místě.' },
-    { label: 'Otáčení', startT: 0.58, endT: 0.87, cue: 'Volnou nohu přitáhni ke koleni, paže k tělu: piruetka zrychlí.' },
+    { label: 'Otáčení', startT: 0.58, endT: 0.87, cue: 'Volnou nohu přitáhni ke kotníku stojné nohy, paže k tělu: pirueta zrychlí.' },
     { label: 'Výjezd', startT: 0.87, endT: 1, cue: 'Otevři paže, přešlápni na pravou nohu a vyjeď vzad po vnější hraně.' },
   ],
 }
@@ -640,8 +645,8 @@ const sitSpin: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.206, w: 0.011, nIn: -4, nApex: -14, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
-    { t: 0.339, n: 2, yaw: -180 },
+    ...cusp({ t: 0.2065, w: 0.011, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+    { t: 0.339, n: 4, yaw: -180 },
     { t: 0.431, n: -4, yaw: -180 },
     { t: 0.881, n: -4, yaw: -180 },
     { t: 0.895, frame: 'body', a: -4, n: -10, yaw: 0, lift: 8, contact: 'air' },
@@ -669,14 +674,7 @@ const sitSpin: MoveSpec = {
   ],
 }
 
-const TURN_FREE_LEG: FootKey[] = [
-  { t: 0, frame: 'body', a: -40, n: 10, yaw: 0, lift: 16, contact: 'air' },
-  { t: 0.3, a: -26, n: 10, lift: 12 },
-  { t: 0.48, a: -12, n: 12, lift: 10 },
-  { t: 0.53, a: -10, n: 12, lift: 10 },
-  { t: 0.75, a: -32, n: 10, lift: 16 },
-  { t: 1, a: -40, n: 10, lift: 18 },
-]
+const TURN_FREE_LEG: FootKey[] = [...freeLegThroughTurn(1, 0.5, 0.02), { t: 1, a: -40, n: 2, lift: 20 }]
 
 const bracketTurn: MoveSpec = {
   trickId: 'bracket-turn',
@@ -699,7 +697,7 @@ const bracketTurn: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.501, w: 0.02, nIn: -4, nApex: 8, nOut: -4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'I' }),
+    ...cusp({ t: 0.501, w: 0.02, nIn: -4, nApex: 8, nOut: 4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'I' }),
     { t: 1, n: 4, yaw: 180 },
   ],
   right: TURN_FREE_LEG,
@@ -735,7 +733,7 @@ const rockerTurn: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.5, w: 0.02, nIn: -4, nApex: -14, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'O' }),
+    ...cusp({ t: 0.5, w: 0.02, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'O' }),
     { t: 1, n: 4, yaw: -180 },
   ],
   right: TURN_FREE_LEG,
@@ -764,7 +762,7 @@ const counterTurn: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.5, w: 0.02, nIn: -4, nApex: 8, nOut: -4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'O' }),
+    ...cusp({ t: 0.5, w: 0.02, nIn: -4, nApex: 8, nOut: 4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'O' }),
     { t: 1, n: 4, yaw: 180 },
   ],
   right: TURN_FREE_LEG,

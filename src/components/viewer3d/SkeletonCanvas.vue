@@ -47,6 +47,8 @@ interface OrbitControlsExpose {
 
 const INITIAL_CAMERA_POSITION = [2.4, 1.5, 3.4] as const
 const ICE_TARGET = [0, 0.9, 0] as const
+/** Narrow lens so the skater fills most of the canvas height while jumps still fit. */
+const CAMERA_FOV = 30
 
 const controls = useTemplateRef<OrbitControlsExpose>('orbit-controls')
 
@@ -65,7 +67,11 @@ watch(
 <template>
   <div class="h-72 w-full overflow-hidden rounded-xl sm:h-96">
     <TresCanvas clear-color="#0f172a" :antialias="true" :preserve-drawing-buffer="false">
-      <TresPerspectiveCamera :position="INITIAL_CAMERA_POSITION" :look-at="ICE_TARGET" />
+      <TresPerspectiveCamera
+        :position="INITIAL_CAMERA_POSITION"
+        :look-at="ICE_TARGET"
+        :fov="CAMERA_FOV"
+      />
       <OrbitControls
         ref="orbit-controls"
         :target="ICE_TARGET"
@@ -75,10 +81,12 @@ watch(
         :max-distance="16"
         :max-polar-angle="Math.PI / 1.9"
       />
-      <TresAmbientLight :intensity="0.45" />
-      <TresHemisphereLight :args="['#e0f2fe', '#334155', 0.85]" />
-      <TresDirectionalLight :position="[5, 10, 6]" :intensity="1.2" color="#ffffff" />
-      <TresDirectionalLight :position="[-6, 7, -5]" :intensity="0.55" color="#bae6fd" />
+      <TresAmbientLight :intensity="0.3" />
+      <TresHemisphereLight :args="['#e0f2fe', '#475569', 1.1]" />
+      <!-- Warm key light (front-right), cool fill (left) and a back rim light for silhouettes. -->
+      <TresDirectionalLight :position="[4, 8, 6]" :intensity="1.6" color="#fff7ed" />
+      <TresDirectionalLight :position="[-6, 4, 3]" :intensity="0.45" color="#bae6fd" />
+      <TresDirectionalLight :position="[-3, 6, -7]" :intensity="1.1" color="#e0f2fe" />
       <IceRinkEnvironment
         :clip="clip"
         :current-frame="currentFrame"

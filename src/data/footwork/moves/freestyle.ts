@@ -28,6 +28,209 @@ function steppingFeet(
 }
 
 /** Freestyle / FSIKS tricks. */
+const R2D = 180 / Math.PI
+
+function clamp01(v: number): number {
+  return Math.min(1, Math.max(0, v))
+}
+
+/** Smoothstep 0 → 1 over [0, 1]. */
+function smooth01(v: number): number {
+  const u = clamp01(v)
+  return u * u * (3 - 2 * u)
+}
+
+/**
+ * Grapevine — the classic two-foot "single grape-vine" (Vandervell & Cox, A System of
+ * Figure-skating, 1880, fig. 107), skated the way the FSIKS Tricktionary shows it: the skater
+ * travels along a line while both skates weave around it and the body keeps turning forward and
+ * backward (skaters call it "little drunks").
+ *
+ * Each skate glides FORWARD through one weave and BACKWARD through the next. Between the two it
+ * turns about 90° on the spot: clockwise on the heel at the bottom cusp of its tracing,
+ * anticlockwise on the toes at the top cusp. The left skate runs through the same pattern a
+ * short way behind the right one, so the skates keep passing each other — behind the other one
+ * while skating forward, in front of it while skating backward. Both skates are often on the
+ * same side of the line, so the hips sway with them (`sway`) and the weight shifts from skate
+ * to skate.
+ *
+ * Geometry is authored in centimetres along the line of travel; `u` is the distance a skate has
+ * travelled since its last heel pivot.
+ */
+function grapevineMove(): MoveSpec {
+  /** Quarter of a cycle: the forward (or backward) glide spans two of these. */
+  const H = 160
+  const CYCLE = 4 * H
+  /** The left skate follows the right one by this distance. */
+  const LAG = 64
+  /** Lateral half-swing of one skate about the line, so that the skates open to ±25 cm. */
+  const AMP = 25 / Math.sin((Math.PI * LAG) / (2 * H))
+  /** Half-length of the window in which a skate turns on the spot. */
+  const PIVOT = 24
+  /** Inside this distance from a pivot centre the blade visibly scrubs (drawn as a skid). */
+  const SKID = 21
+  /** The tip of each cusp is rounded over this distance (a pivot is not instantaneous). */
+  const ROUND = 36
+  const ROUND_EPS = 0.35
+  /** Half-length of the window in which the body turns 180° with the skates. */
+  const TURN = 110
+  const SPEED = 230
+  const CYCLES = 2
+  const WEAVE = CYCLES * CYCLE
+  /** The weave starts (and, looping, ends) where the body begins a turn, so the loop is seamless. */
+  const START_P = 0.5 - TURN / CYCLE
+  const K = Math.PI / H
+
+  const mod = (v: number, m: number): number => ((v % m) + m) % m
+  const round = (v: number): number => Math.round(v * 100) / 100
+  /** Distance since the skate's heel pivot, in [0, CYCLE). */
+  const phase = (u: number): number => mod(u, CYCLE)
+  /** The same measured from the nearest heel pivot, in [−2H, 2H): heel pivots at 0, toe pivots at ±2H. */
+  const centred = (u: number): number => mod(u + 2 * H, CYCLE) - 2 * H
+
+  /**
+   * Lateral offset of a skate from the line of travel: one full sine wave per glide, with its
+   * sign flipped at every cusp so the tracing turns back instead of crossing the line.
+   */
+  const lateral = (u: number): number => {
+    const v = phase(u)
+    const s = Math.sin(K * v)
+    const raw = (v < 2 * H ? -1 : 1) * AMP * s
+    const toCusp = Math.min(v, Math.abs(v - 2 * H), CYCLE - v)
+    if (toCusp >= ROUND) return raw
+    const tip = Math.sign(raw) * AMP * (Math.hypot(s, ROUND_EPS) - ROUND_EPS)
+    return raw + (tip - raw) * (1 - smooth01(toCusp / ROUND))
+  }
+
+  /** Blade heading: tangent to the tracing, toe leading forward, heel leading backward. */
+  const heading = (u: number): number => {
+    const slope = lateral(u + 0.5) - lateral(u - 0.5)
+    const c = centred(u)
+    const backward =
+      smooth01((c + 2 * H + PIVOT) / (2 * PIVOT)) -
+      smooth01((c + PIVOT) / (2 * PIVOT)) +
+      smooth01((c - (2 * H - PIVOT)) / (2 * PIVOT))
+    return Math.atan(slope) * R2D - 180 * backward
+  }
+
+  /** Distance to the nearest pivot centre. */
+  const toPivot = (u: number): number => {
+    const c = centred(u)
+    return Math.min(Math.abs(c), Math.abs(c + 2 * H), Math.abs(c - 2 * H))
+  }
+  /** 1 in the middle of a pivot, fading to 0 `PIVOT` cm away from it. */
+  const pivot = (u: number): number => {
+    const d = toPivot(u)
+    return d < PIVOT ? Math.cos((Math.PI * d) / (2 * PIVOT)) ** 2 : 0
+  }
+
+  /** Fore-aft offset of the left skate relative to the right one at cycle phase `p`. */
+  const foreAft = (p: number): number => {
+    const q = mod(p, 1)
+    return -40 + 72 * (smooth01((q - 0.06) / 0.14) - smooth01((q - 0.57) / 0.14))
+  }
+
+  /** 0 while the body faces along the line, 1 while it faces back. */
+  const bodyBackward = (c: number): number =>
+    smooth01((c + 2 * H + TURN) / (2 * TURN)) - smooth01((c + TURN) / (2 * TURN)) + smooth01((c - (2 * H - TURN)) / (2 * TURN))
+
+  const left: FootKey[] = []
+  const right: FootKey[] = []
+  const body: MoveSpec['body'] = []
+  const sway: NonNullable<MoveSpec['sway']> = []
+
+  for (let dist = 0; dist <= WEAVE; dist += 5) {
+    const uR = START_P * CYCLE + dist
+    const uL = uR - LAG
+    const t = dist / WEAVE
+    const pivotR = pivot(uR)
+    const pivotL = pivot(uL)
+    // The skate that is not turning carries the weight.
+    const weightR = 0.5 + 0.35 * (pivotL - pivotR)
+    const lateralR = lateral(uR)
+    const lateralL = lateral(uL)
+    const hips = weightR * lateralR + (1 - weightR) * lateralL
+    const offset = foreAft(uR / CYCLE)
+    const c = centred(uR)
+    body.push({
+      t,
+      hipYaw: round(-180 * bodyBackward(c)),
+      shoulderYaw: round(-180 * bodyBackward(c + 40)),
+      rise: round(-10 - 6 * clamp01(Math.abs(lateralR - lateralL) / 50)),
+    })
+    sway.push({ t, n: round(hips) })
+    const key = (side: 'left' | 'right', u: number, lateral: number, ahead: number, weight: number): FootKey => {
+      // Around a pivot the blade is flat: it scrubs sideways while it turns on the heel or toes.
+      const toTurn = toPivot(u)
+      // Halfway through each glide the tracing changes from an outside to an inside arc; the
+      // single flat sample of the inflection point would only make the label flicker.
+      const v = phase(u)
+      const inflection = Math.min(Math.abs(v - H), Math.abs(v - 3 * H)) < 6
+      return {
+        t,
+        frame: 'path',
+        a: round(ahead),
+        n: round(lateral - hips),
+        yaw: round(heading(u)),
+        contact: toTurn < SKID ? 'skid' : 'blade',
+        edge: toTurn < PIVOT ? 'F' : inflection ? (side === 'right' ? 'I' : 'O') : 'auto',
+        weight: round(weight),
+      }
+    }
+    left.push(key('left', uL, lateralL, offset / 2, 1 - weightR))
+    right.push(key('right', uR, lateralR, -offset / 2, weightR))
+  }
+
+  /** Normalized time of cycle phase `p`. */
+  const timeOfP = (p: number): number => Math.round(((p - START_P) * CYCLE * 10000) / WEAVE) / 10000
+  const turn = TURN / CYCLE
+  const phases: MoveSpec['phases'] = []
+  for (let k = 0; k < CYCLES; k += 1) {
+    const from = k + 0.5
+    phases.push({
+      label: 'Otočka na špičkách – do jízdy vzad',
+      startT: timeOfP(from - turn),
+      endT: timeOfP(from + turn),
+      cue: 'Špičky k sobě, paty od sebe. Pravá brusle se otočí na špičkách první, levá hned po ní; boky i ramena se otočí o 180° a jedeš vzad.',
+    })
+    phases.push({
+      label: 'Jízda vzad – nohy se kříží a rozevírají',
+      startT: timeOfP(from + turn),
+      endT: timeOfP(from + 0.5 - turn),
+      cue: 'Obě brusle kloužou vzad. Pravá projde před levou, pak se nohy rozevřou do širokého „A“ (špičky k sobě) a zase se přiblíží.',
+    })
+    phases.push({
+      label: 'Otočka na patách – do jízdy vpřed',
+      startT: timeOfP(from + 0.5 - turn),
+      endT: timeOfP(from + 0.5 + turn),
+      cue: 'Paty k sobě, špičky od sebe. Pravá brusle se otočí na patách po směru hodinových ručiček, levá hned poté; tělo se vrátí do jízdy vpřed.',
+    })
+    phases.push({
+      label: 'Jízda vpřed – nohy se kříží a rozevírají',
+      startT: timeOfP(from + 0.5 + turn),
+      endT: timeOfP(from + 1.5 - turn),
+      cue: 'Pravá brusle projde za levou a nohy se rozevřou do širokého „V“. Váhu přenášej z brusle na brusli, kolena drž pružná.',
+    })
+  }
+
+  return {
+    trickId: 'grapevine',
+    title: 'Grapevine (proplétání s otáčením)',
+    source: 'fsiks-tricktionary',
+    notes:
+      'Dvoubruslový grapevine podle původního nákresu „The Single Grape-vine“ (Vandervell & Cox, 1880): každá brusle jede jedno vlnění vpřed a další vzad, mezi nimi se otočí na místě asi o 90° (na patách dole, na špičkách nahoře). Levá brusle je o kus za pravou, takže se brusle střídavě předbíhají – vpřed za sebou, vzad před sebou. Boky se s nohama přesouvají ze strany na stranu a celé tělo se stále otáčí z jízdy vpřed do vzad a zpět.',
+    durationSec: round(WEAVE / SPEED),
+    path: [{ kind: 'line', len: WEAVE, time: 1 }],
+    body,
+    left,
+    right,
+    phases,
+    sway,
+  }
+}
+
+const GRAPEVINE = grapevineMove()
+
 export const FREESTYLE_MOVES: MoveSpec[] = [
   {
     trickId: 'hockey-stop',
@@ -51,16 +254,17 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     ],
     left: [
       { t: 0, n: -14, yaw: 0, contact: 'blade', edge: 'F' },
-      { t: 0.42, n: -14, a: 0, yaw: 0 },
-      { t: 0.5, n: 2, a: -18, yaw: -90, contact: 'skid', edge: 'O' },
+      // The skid starts the moment the blades begin to turn across the travel.
+      { t: 0.42, n: -14, a: 0, yaw: 0, contact: 'skid', edge: 'O' },
+      { t: 0.5, n: 2, a: -18, yaw: -90 },
       { t: 0.78, n: 4, a: -16, yaw: -90 },
       { t: 0.8, contact: 'blade', edge: 'F' },
       { t: 1, n: 4, a: -16, yaw: -90 },
     ],
     right: [
       { t: 0, n: 14, yaw: 0, contact: 'blade', edge: 'F' },
-      { t: 0.42, n: 14, a: 0, yaw: 0 },
-      { t: 0.5, n: 6, a: 22, yaw: -90, contact: 'skid', edge: 'I' },
+      { t: 0.42, n: 14, a: 0, yaw: 0, contact: 'skid', edge: 'I' },
+      { t: 0.5, n: 6, a: 22, yaw: -90 },
       { t: 0.78, n: 6, a: 20, yaw: -90 },
       { t: 0.8, contact: 'blade', edge: 'F' },
       { t: 1, n: 6, a: 20, yaw: -90 },
@@ -104,12 +308,13 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     ],
     right: [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade' },
-      { t: 0.17, a: 0, n: 12, yaw: 0 },
-      { t: 0.19, a: -2, n: 16, yaw: 30, lift: 8, contact: 'air' },
+      { t: 0.17, a: 0, n: 12, yaw: 0, lift: 0, contact: 'air' },
+      { t: 0.19, a: -2, n: 16, yaw: 30, lift: 8 },
       { t: 0.25, a: -18, n: 6, yaw: 165, lift: 8 },
       { t: 0.28, a: -24, n: 1, yaw: 180, lift: 0, contact: 'blade' },
-      { t: 0.79, a: -24, n: 1, yaw: 180 },
-      { t: 0.81, a: -18, n: 8, yaw: 150, lift: 8, contact: 'air' },
+      // Lift first, then turn the foot back forward in the air.
+      { t: 0.79, a: -24, n: 1, yaw: 180, lift: 0, contact: 'air' },
+      { t: 0.81, a: -18, n: 8, yaw: 150, lift: 8 },
       { t: 0.88, a: -2, n: 14, yaw: 30, lift: 8 },
       { t: 0.91, a: 0, n: 12, yaw: 0, lift: 0, contact: 'blade' },
       { t: 1, a: 0, n: 12, yaw: 0 },
@@ -140,29 +345,29 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     ],
     // Cycle A (0.05–0.45): right crosses in front, left behind. Cycle B (0.45–0.85): left in front.
     right: [
-      { t: 0, a: 0, n: 16, yaw: 0, contact: 'blade' },
-      { t: 0.05, a: 0, n: 16, yaw: 0 },
-      { t: 0.15, a: 10, n: 2, yaw: -24 },
+      { t: 0, a: 0, n: 16, yaw: 0, contact: 'blade', edge: 'F' },
+      { t: 0.05, a: 0, n: 16, yaw: 0, edge: 'I' },
+      { t: 0.15, a: 10, n: 2, yaw: -24, edge: 'O' },
       { t: 0.25, a: 14, n: -12, yaw: 0 },
-      { t: 0.35, a: 6, n: 2, yaw: 24 },
+      { t: 0.35, a: 6, n: 2, yaw: 24, edge: 'I' },
       { t: 0.45, a: 0, n: 16, yaw: 0 },
-      { t: 0.55, a: -10, n: 2, yaw: -24 },
+      { t: 0.55, a: -10, n: 2, yaw: -24, edge: 'O' },
       { t: 0.65, a: -14, n: -10, yaw: 0 },
-      { t: 0.75, a: -6, n: 2, yaw: 24 },
-      { t: 0.85, a: 0, n: 16, yaw: 0 },
+      { t: 0.75, a: -6, n: 2, yaw: 24, edge: 'I' },
+      { t: 0.85, a: 0, n: 16, yaw: 0, edge: 'F' },
       { t: 1, a: 0, n: 16, yaw: 0 },
     ],
     left: [
-      { t: 0, a: 0, n: -16, yaw: 0, contact: 'blade' },
-      { t: 0.05, a: 0, n: -16, yaw: 0 },
-      { t: 0.15, a: -10, n: -2, yaw: 24 },
+      { t: 0, a: 0, n: -16, yaw: 0, contact: 'blade', edge: 'F' },
+      { t: 0.05, a: 0, n: -16, yaw: 0, edge: 'I' },
+      { t: 0.15, a: -10, n: -2, yaw: 24, edge: 'O' },
       { t: 0.25, a: -14, n: 10, yaw: 0 },
-      { t: 0.35, a: -6, n: -2, yaw: -24 },
+      { t: 0.35, a: -6, n: -2, yaw: -24, edge: 'I' },
       { t: 0.45, a: 0, n: -16, yaw: 0 },
-      { t: 0.55, a: 10, n: -2, yaw: 24 },
+      { t: 0.55, a: 10, n: -2, yaw: 24, edge: 'O' },
       { t: 0.65, a: 14, n: 12, yaw: 0 },
-      { t: 0.75, a: 6, n: -2, yaw: -24 },
-      { t: 0.85, a: 0, n: -16, yaw: 0 },
+      { t: 0.75, a: 6, n: -2, yaw: -24, edge: 'I' },
+      { t: 0.85, a: 0, n: -16, yaw: 0, edge: 'F' },
       { t: 1, a: 0, n: -16, yaw: 0 },
     ],
     phases: [
@@ -293,7 +498,8 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0, a: 0, n: -12, yaw: 0, contact: 'blade', edge: 'F' },
       { t: 0.38, a: 0, n: -12, yaw: 0, contact: 'air', lift: 4 },
       { t: 0.39, frame: 'body', a: 0, n: -9, yaw: 0, lift: 6, contact: 'air' },
-      { t: 0.49, lift: 42 },
+      { t: 0.43, lift: 28 },
+      { t: 0.49, lift: 46 },
       { t: 0.595, lift: 4 },
       { t: 0.6, frame: 'path', a: 0, n: 12, yaw: -540, lift: 0, contact: 'blade' },
       { t: 1, a: 0, n: 12, yaw: -540 },
@@ -302,7 +508,8 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade', edge: 'F' },
       { t: 0.38, a: 0, n: 12, yaw: 0, contact: 'air', lift: 4 },
       { t: 0.39, frame: 'body', a: 0, n: 9, yaw: 0, lift: 6, contact: 'air' },
-      { t: 0.49, lift: 42 },
+      { t: 0.43, lift: 28 },
+      { t: 0.49, lift: 46 },
       { t: 0.595, lift: 4 },
       { t: 0.6, frame: 'path', a: 0, n: -12, yaw: -540, lift: 0, contact: 'blade' },
       { t: 1, a: 0, n: -12, yaw: -540 },
@@ -345,10 +552,12 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0.37, frame: 'body', a: 0, n: -11, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.46, lift: 32 },
       { t: 0.555, lift: 4 },
-      { t: 0.56, frame: 'path', a: -16, n: 3, yaw: -450, lift: 0, contact: 'skid', edge: 'O' },
-      { t: 0.8, a: -16, n: 4 },
+      // Lands still in the body frame (hips stay at -450° from here on), so the blade does not
+      // whip around the hips as it would with a frame switch at the end of a 450° rotation.
+      { t: 0.56, a: -3, n: -16, yaw: 0, lift: 0, contact: 'skid', edge: 'O' },
+      { t: 0.8, a: -4, n: -16 },
       { t: 0.82, contact: 'blade', edge: 'F' },
-      { t: 1, a: -16, n: 4, yaw: -450 },
+      { t: 1, a: -4, n: -16, yaw: 0 },
     ],
     right: [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade', edge: 'F' },
@@ -356,10 +565,10 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0.37, frame: 'body', a: 0, n: 11, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.46, lift: 32 },
       { t: 0.555, lift: 4 },
-      { t: 0.56, frame: 'path', a: 18, n: 6, yaw: -450, lift: 0, contact: 'skid', edge: 'I' },
-      { t: 0.8, a: 18, n: 6 },
+      { t: 0.56, a: -6, n: 18, yaw: 0, lift: 0, contact: 'skid', edge: 'I' },
+      { t: 0.8, a: -6, n: 18 },
       { t: 0.82, contact: 'blade', edge: 'F' },
-      { t: 1, a: 18, n: 6, yaw: -450 },
+      { t: 1, a: -6, n: 18, yaw: 0 },
     ],
     phases: [
       { label: 'Rozjezd', startT: 0, endT: 0.24, cue: 'Kontrolovaná rychlost vpřed, ramena připravená k rotaci.' },
@@ -469,50 +678,57 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     title: 'Skluz po koleni s výjezdem přes otočku',
     source: 'fsiks-tricktionary',
     notes:
-      'Z jízdy vpřed se boky stočí bokem jako u hokejové brzdy a levé koleno (holeň s chráničem) klesne na led — v animaci je to světlý smyk levé „nohy“. Pravá brusle jede před tělem. Na konci se bruslař zvedne a celou otáčkou na místě vyjede vpřed.',
+      'Z jízdy vpřed se boky stočí o 90° doleva jako u hokejové brzdy. Pravá noha se vysune ve směru jízdy a smýká po vnitřní hraně, levé koleno (holeň s chráničem) klesne na led za tělem — v animaci je to světlý smyk levé „nohy“. Po skluzu se bruslař zvedne do postoje hokejové brzdy a na obou bruslích se smykem dotočí zpět do jízdy vpřed (tři čtvrtě otáčky doleva).',
     durationSec: 5.6,
     path: [
       { kind: 'line', len: 300, time: 0.24 },
-      { kind: 'arc', radius: 260, turn: -60, time: 0.36 },
-      { kind: 'spin', turns: -1, radius: 12, time: 0.22 },
+      { kind: 'arc', radius: 260, turn: -60, time: 0.34 },
+      { kind: 'spin', turns: -1, radius: 10, time: 0.24 },
       { kind: 'line', len: 180, time: 0.18 },
     ],
     body: [
       { t: 0, hipYaw: 0, shoulderYaw: 0, rise: -6 },
-      { t: 0.22, hipYaw: 0, shoulderYaw: 0, rise: -12 },
+      { t: 0.2, hipYaw: 0, shoulderYaw: 0, rise: -12 },
       { t: 0.3, hipYaw: -80, shoulderYaw: -55, rise: -48 },
       { t: 0.56, hipYaw: -85, shoulderYaw: -60, rise: -52 },
-      { t: 0.62, hipYaw: -40, shoulderYaw: -40, rise: -24 },
-      { t: 0.68, hipYaw: 0, shoulderYaw: -10, rise: -8 },
-      { t: 0.82, hipYaw: 0, shoulderYaw: 0, rise: -6 },
+      { t: 0.62, hipYaw: -85, shoulderYaw: -95, rise: -22 },
+      { t: 0.78, hipYaw: 0, shoulderYaw: -5, rise: -14 },
+      { t: 0.9, hipYaw: 0, shoulderYaw: 0, rise: -6 },
       { t: 1, hipYaw: 0, shoulderYaw: 0, rise: -6 },
     ],
+    // Left: lifted as the hips turn, then knee (shin) on the ice behind the body; placed back
+    // as the rear foot of a hockey-stop stance; both blades pivot round into forward skating.
     left: [
       { t: 0, a: 0, n: -12, yaw: 0, contact: 'blade' },
-      { t: 0.22, a: 0, n: -12, yaw: 0 },
-      { t: 0.25, a: -6, n: 4, yaw: 40, lift: 10, contact: 'air' },
-      { t: 0.3, a: -10, n: 34, yaw: 95, lift: 0, contact: 'skid', edge: 'F' },
-      { t: 0.56, a: -10, n: 34, yaw: 95 },
-      { t: 0.58, a: -6, n: 18, yaw: 60, lift: 10, contact: 'air' },
-      { t: 0.62, a: 0, n: -12, yaw: 0, lift: 0, contact: 'blade', edge: 'auto' },
-      { t: 0.82, a: 0, n: -12, yaw: 0 },
+      { t: 0.21, a: 0, n: -12, yaw: 0, lift: 0, contact: 'air' },
+      { t: 0.25, a: -8, n: 10, yaw: 50, lift: 12 },
+      { t: 0.3, a: -12, n: 34, yaw: 90, lift: 0, contact: 'skid', edge: 'F' },
+      { t: 0.56, a: -12, n: 34, yaw: 90, contact: 'air' },
+      { t: 0.585, a: -16, n: 16, yaw: 0, lift: 14 },
+      { t: 0.61, a: -16, n: 0, yaw: -90, lift: 0, contact: 'skid', edge: 'O' },
+      { t: 0.62, a: -16, n: 0, yaw: -90 },
+      { t: 0.71, a: -10, n: -10, yaw: -45 },
+      { t: 0.8, a: 0, n: -12, yaw: 0, contact: 'blade', edge: 'auto' },
       { t: 1, a: 0, n: -12, yaw: 0 },
     ],
+    // Right: skids out ahead in the direction of travel (inside edge, braking like the front
+    // foot of a hockey stop), is drawn back under the body and pivots round with the left.
     right: [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade' },
-      { t: 0.22, a: 0, n: 12, yaw: 0 },
-      { t: 0.3, a: 14, n: -32, yaw: -15, contact: 'skid', edge: 'I' },
-      { t: 0.56, a: 14, n: -34, yaw: -20 },
-      { t: 0.6, contact: 'blade', edge: 'auto' },
-      { t: 0.64, a: 0, n: 12, yaw: 0 },
+      { t: 0.2, a: 0, n: 12, yaw: 0, contact: 'skid', edge: 'I' },
+      { t: 0.3, a: 38, n: 4, yaw: -70 },
+      { t: 0.56, a: 36, n: 4, yaw: -72 },
+      { t: 0.62, a: 16, n: 0, yaw: -90 },
+      { t: 0.71, a: 10, n: 10, yaw: -45 },
+      { t: 0.8, a: 0, n: 12, yaw: 0, contact: 'blade', edge: 'auto' },
       { t: 1, a: 0, n: 12, yaw: 0 },
     ],
     phases: [
-      { label: 'Rozjezd', startT: 0, endT: 0.22, cue: 'Jeď vpřed po dvou nohách, kolena pokrčená.' },
-      { label: 'Natočení a pokles', startT: 0.22, endT: 0.3, cue: 'Stoč boky bokem jako do hokejové brzdy a spusť levé koleno s chráničem na led.' },
-      { label: 'Skluz po koleni', startT: 0.3, endT: 0.56, cue: 'Váha nad kolenem, pravá noha natažená před tělem drží oblouk na vnitřní hraně.' },
-      { label: 'Zvednutí', startT: 0.56, endT: 0.64, cue: 'Včas otoč trup, zatlač z pravé nohy a postav levou brusli zpět na led.' },
-      { label: 'Otočka a výjezd', startT: 0.64, endT: 1, cue: 'Dotoč celou otáčku na obou bruslích na místě a plynule vyjeď vpřed.' },
+      { label: 'Rozjezd', startT: 0, endT: 0.2, cue: 'Jeď vpřed po dvou nohách, kolena pokrčená.' },
+      { label: 'Natočení a pokles', startT: 0.2, endT: 0.3, cue: 'Stoč boky doleva jako do hokejové brzdy, pravou nohu vystrč ve směru jízdy a levé koleno s chráničem spusť na led.' },
+      { label: 'Skluz po koleni', startT: 0.3, endT: 0.56, cue: 'Váha nad kolenem, pravá noha natažená na vnitřní hraně brzdí a drží oblouk.' },
+      { label: 'Zvednutí', startT: 0.56, endT: 0.62, cue: 'Zatlač z pravé nohy, zvedni koleno a postav levou brusli pod tělo — stojíš jako v hokejové brzdě.' },
+      { label: 'Otočka a výjezd', startT: 0.62, endT: 1, cue: 'Ramena vedou doleva, obě brusle se na bříškách dotočí smykem do jízdy vpřed a plynule vyjeď.' },
     ],
   },
 
@@ -596,14 +812,14 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     ],
     right: [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade' },
-      { t: 0.17, a: 0, n: 12, yaw: 0 },
-      { t: 0.19, a: -2, n: 16, yaw: 30, lift: 8, contact: 'air' },
+      { t: 0.17, a: 0, n: 12, yaw: 0, lift: 0, contact: 'air' },
+      { t: 0.19, a: -2, n: 16, yaw: 30, lift: 8 },
       { t: 0.25, a: -22, n: 6, yaw: 165, lift: 8 },
       { t: 0.28, a: -30, n: 0, yaw: 180, lift: 0, contact: 'blade' },
       { t: 0.4, a: -36, n: 0, yaw: 180 },
       { t: 0.68, a: -36, n: 0, yaw: 180 },
-      { t: 0.8, a: -30, n: 0, yaw: 180 },
-      { t: 0.82, a: -22, n: 8, yaw: 150, lift: 8, contact: 'air' },
+      { t: 0.8, a: -30, n: 0, yaw: 180, lift: 0, contact: 'air' },
+      { t: 0.82, a: -22, n: 8, yaw: 150, lift: 8 },
       { t: 0.89, a: -2, n: 14, yaw: 30, lift: 8 },
       { t: 0.92, a: 0, n: 12, yaw: 0, lift: 0, contact: 'blade' },
       { t: 1, a: 0, n: 12, yaw: 0 },
@@ -617,60 +833,7 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     ],
   },
 
-  {
-    trickId: 'grapevine',
-    title: 'Grapevine (proplétání nohou)',
-    source: 'fsiks-tricktionary',
-    notes:
-      'Zjednodušené schéma: obě brusle zůstávají na ledě, boky se střídavě natáčejí vpřed a vzad (půlobraty po dvou) a nohy se při tom střídavě kříží — jednou levá před pravou, podruhé pravá před levou. Ramena drží směr podél dráhy.',
-    durationSec: 6,
-    path: [{ kind: 'line', len: 520, time: 1 }],
-    body: [
-      { t: 0, hipYaw: 0, shoulderYaw: -40, rise: -8 },
-      { t: 0.08, hipYaw: 0, shoulderYaw: -60, rise: -8 },
-      { t: 0.25, hipYaw: -170, shoulderYaw: -110, rise: -14 },
-      { t: 0.42, hipYaw: -10, shoulderYaw: -60, rise: -8 },
-      { t: 0.59, hipYaw: -170, shoulderYaw: -110, rise: -14 },
-      { t: 0.76, hipYaw: -10, shoulderYaw: -60, rise: -8 },
-      { t: 0.92, hipYaw: 0, shoulderYaw: -30, rise: -6 },
-      { t: 1, hipYaw: 0, shoulderYaw: -20, rise: -6 },
-    ],
-    left: [
-      { t: 0, frame: 'body', a: 0, n: -12, yaw: 0, contact: 'blade' },
-      { t: 0.08, a: 0, n: -12 },
-      { t: 0.16, a: 14, n: 4 },
-      { t: 0.25, a: -8, n: -10 },
-      { t: 0.33, a: -12, n: 2 },
-      { t: 0.42, a: 6, n: -12 },
-      { t: 0.5, a: 14, n: 4 },
-      { t: 0.59, a: -8, n: -10 },
-      { t: 0.67, a: -12, n: 2 },
-      { t: 0.76, a: 6, n: -12 },
-      { t: 0.92, a: 0, n: -12 },
-      { t: 1, a: 0, n: -12 },
-    ],
-    right: [
-      { t: 0, frame: 'body', a: 0, n: 12, yaw: 0, contact: 'blade' },
-      { t: 0.08, a: 0, n: 12 },
-      { t: 0.16, a: -12, n: -2 },
-      { t: 0.25, a: 6, n: 12 },
-      { t: 0.33, a: 14, n: -4 },
-      { t: 0.42, a: -8, n: 10 },
-      { t: 0.5, a: -12, n: -2 },
-      { t: 0.59, a: 6, n: 12 },
-      { t: 0.67, a: 14, n: -4 },
-      { t: 0.76, a: -8, n: 10 },
-      { t: 0.92, a: 0, n: 12 },
-      { t: 1, a: 0, n: 12 },
-    ],
-    phases: [
-      { label: 'Nájezd', startT: 0, endT: 0.08, cue: 'Jeď vpřed po dvou nohách, ramena už natoč do strany.' },
-      { label: 'Křížení vpředu', startT: 0.08, endT: 0.25, cue: 'Levou nohu překřiž před pravou a otevři boky — půlobratem přejdeš do jízdy vzad.' },
-      { label: 'Křížení vzadu', startT: 0.25, endT: 0.42, cue: 'Pravou nohu protáhni před levou (za patou nové stojné), boky se vrátí vpřed.' },
-      { label: 'Opakování vlny', startT: 0.42, endT: 0.76, cue: 'Střídej křížení vpředu a vzadu v rytmu, pracují boky a kolena, ramena zůstávají klidná.' },
-      { label: 'Výjezd', startT: 0.76, endT: 1, cue: 'Rozpleť nohy do šířky boků a vyjeď vpřed.' },
-    ],
-  },
+  GRAPEVINE,
 
   {
     trickId: 'compass-spin',

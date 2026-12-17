@@ -127,12 +127,16 @@ describe('buildFootTraceSegments', () => {
         edge: 'outside',
         onIce: true,
         skid: false,
+        startT: 0,
+        endT: 0.5,
       },
       {
         pathD: 'M 80 40 L 120 60',
         edge: 'air',
         onIce: false,
         skid: false,
+        startT: 0.5,
+        endT: 0.75,
       },
     ])
   })

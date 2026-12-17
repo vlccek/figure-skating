@@ -36,6 +36,33 @@ describe('footworkToMocapClip', () => {
     expect(landingFrame!).toBeGreaterThan(apexFrame!)
   })
 
+  it('leans into the circle on crossovers and keeps knees within a natural turn-out', () => {
+    const clip = footworkToMocapClip(getFootworkByTrickId('forward-crossovers')!)!
+    const pelvis = clip.frames.map((f) => f.joints.pelvis)
+    const cx = pelvis.reduce((a, p) => a + p.x, 0) / pelvis.length
+    const cz = pelvis.reduce((a, p) => a + p.z, 0) / pelvis.length
+    let inward = 0
+    for (const { joints: j } of clip.frames) {
+      const fx = (j.left_ankle.x + j.right_ankle.x) / 2
+      const fz = (j.left_ankle.z + j.right_ankle.z) / 2
+      const d = Math.hypot(cx - fx, cz - fz) || 1
+      inward += ((j.head.x - fx) * (cx - fx) + (j.head.z - fz) * (cz - fz)) / d
+    }
+    expect(inward / clip.frames.length).toBeGreaterThan(0.1)
+
+    // Knees never bend backwards: the knee stays in front of the hip–ankle line (relative to the hips).
+    for (const { joints: j } of clip.frames) {
+      for (const side of ['left', 'right'] as const) {
+        const hip = j[`${side}_hip`]
+        const knee = j[`${side}_knee`]
+        const ankle = j[`${side}_ankle`]
+        const mid = { x: (hip.x + ankle.x) / 2, z: (hip.z + ankle.z) / 2 }
+        const fwd = { x: j.right_hip.z - j.left_hip.z, z: j.left_hip.x - j.right_hip.x }
+        expect((knee.x - mid.x) * fwd.x + (knee.z - mid.z) * fwd.z).toBeGreaterThan(-0.02)
+      }
+    }
+  })
+
   it('returns null for animations without a body track', () => {
     const anim = getFootworkByTrickId('three-turn')!
     expect(footworkToMocapClip({ ...anim, body: undefined })).toBeNull()

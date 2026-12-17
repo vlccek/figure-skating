@@ -10,6 +10,12 @@ Animace práce nohou se **nekreslí ručně po bodech**. Každý prvek je popsá
   google-chrome-stable --headless=new --disable-gpu --window-size=1300,1500 --screenshot=/tmp/out.png /tmp/out.html
   ```
   Arch ukazuje časovou osu hran (fialová = vnější, zelená = vnitřní, šedá = plochá/vzduch, světlá = smyk), textový výpis změn stavu, stopy, polohu boků/ramen (tmavý kříž: čára ramen + šipka boků) a brusle v 11 časech (čárkovaně = ve vzduchu).
+- Kontrola fyzikální věrohodnosti:
+  ```bash
+  bun scripts/footwork-lint.ts                 # přehled všech prvků
+  bun scripts/footwork-lint.ts three-turn,t-stop   # detail s časy
+  ```
+  Hlásí `SIDESLIP` (nůž na hraně jede bokem — smí jen smyk nebo zoubek), `REACH` (noha by musela být delší), `OVERLAP` (brusle na ledě se protínají), `FLICKER` (hrana/směr kratší než 60 ms) a `FREE_SWAP` (volná noha ve vzduchu přeskočí na druhou stranu boků; v pořádku jen u skutečného křížení nohou, např. překládání). Nový či upravený prvek by měl končit `ok`.
 
 ---
 

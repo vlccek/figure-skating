@@ -122,10 +122,9 @@ const viewBox = computed<Box>(() => {
   if (!following.value) return fullBox.value
   const w = FOLLOW_WIDTH_CM * unitsPerCm.value
   const h = w / ASPECT
-  const full = fullBox.value
-  const cx = Math.min(Math.max(cameraCentre.value.x, full.x + w / 2), full.x + full.w - w / 2)
-  const cy = Math.min(Math.max(cameraCentre.value.y, full.y + h / 2), full.y + full.h - h / 2)
-  return { x: cx - w / 2, y: cy - h / 2, w, h }
+  // Keep the skater centred: a clamped camera lets them drift to the edge of the frame.
+  const { x, y } = cameraCentre.value
+  return { x: x - w / 2, y: y - h / 2, w, h }
 })
 
 const viewBoxAttr = computed(() => {
@@ -164,10 +163,55 @@ const ghostSegments = computed(() => ({
   right: buildFootTraceSegments(props.animation.rightFoot, 1).filter((s) => s.onIce),
 }))
 
-const liveSegments = computed(() => ({
-  left: buildFootTraceSegments(props.animation.leftFoot, props.progress),
-  right: buildFootTraceSegments(props.animation.rightFoot, props.progress),
-}))
+/** How long (s) the swing of a lifted foot stays visible behind it. */
+const AIR_TRAIL_SEC = 0.35
+
+const liveSegments = computed(() => {
+  const build = (frames: readonly FootKeyframe[]): TraceSegment[] => {
+    const all = buildFootTraceSegments(frames, props.progress)
+    if (!isMetric.value) return all
+    // Metric (dense) animations: blade tracings stay, the swing of a lifted foot only as a short trail.
+    const trailFrom = props.progress - AIR_TRAIL_SEC / Math.max(0.1, props.animation.durationSec)
+    const recent = frames.filter((k) => k.t >= trailFrom)
+    const trail = buildFootTraceSegments(recent, props.progress).filter((seg) => !seg.onIce)
+    return [...all.filter((seg) => seg.onIce), ...trail]
+  }
+  return { left: build(props.animation.leftFoot), right: build(props.animation.rightFoot) }
+})
+
+/** Numbered phase markers at the skater's position where each phase starts. */
+const phaseMarkers = computed(() => {
+  const body = props.animation.body
+  const r = (isMetric.value ? 11 : 9) * unitsPerCm.value
+  return props.animation.phases.map((phase, index) => {
+    const t = phase.startT
+    let x: number
+    let y: number
+    const b = interpolateBodyPose(body, t)
+    if (b) {
+      x = b.x
+      y = b.y
+    } else {
+      const l = interpolateFootPose(props.animation.leftFoot, t)
+      const rr = interpolateFootPose(props.animation.rightFoot, t)
+      x = (l.x + rr.x) / 2
+      y = (l.y + rr.y) / 2
+    }
+    const active = props.progress >= phase.startT && (props.progress < phase.endT || index === props.animation.phases.length - 1)
+    return { x, y, r, n: index + 1, active, done: props.progress >= phase.endT }
+  })
+})
+
+/** Phase markers without overlaps (spins start several phases on the same spot); the active one always shows. */
+const visiblePhaseMarkers = computed(() => {
+  const shown: Array<(typeof phaseMarkers.value)[number]> = []
+  for (const m of phaseMarkers.value) {
+    const clash = shown.findIndex((o) => Math.hypot(o.x - m.x, o.y - m.y) < m.r * 2.4)
+    if (clash === -1) shown.push(m)
+    else if (m.active) shown.splice(clash, 1, m)
+  }
+  return shown
+})
 
 const toepicks = computed(() => ({
   left: collectToepickPoints(props.animation.leftFoot, props.progress),
@@ -343,6 +387,36 @@ const bodyView = computed(() => {
         />
       </g>
 
+      <!-- Phase numbers where each phase starts -->
+      <g data-phase-markers>
+        <g
+          v-for="m in visiblePhaseMarkers"
+          :key="`pm-${m.n}`"
+          :data-phase-marker="m.n"
+          :opacity="m.active ? 1 : m.done ? 0.55 : 0.8"
+        >
+          <circle
+            :cx="m.x"
+            :cy="m.y"
+            :r="m.r"
+            :fill="m.active ? '#0f172a' : '#ffffff'"
+            stroke="#0f172a"
+            stroke-width="1.4"
+            vector-effect="non-scaling-stroke"
+          />
+          <text
+            :x="m.x"
+            :y="m.y + m.r * 0.42"
+            text-anchor="middle"
+            :font-size="m.r * 1.2"
+            font-weight="700"
+            :fill="m.active ? '#ffffff' : '#0f172a'"
+          >
+            {{ m.n }}
+          </text>
+        </g>
+      </g>
+
       <!-- Live tracing -->
       <g
         v-for="side in (['left', 'right'] as const)"
@@ -381,8 +455,8 @@ const bodyView = computed(() => {
         </g>
       </template>
 
-      <!-- Body (top view): shadow when airborne, hips, shoulders, head with facing cue, travel arrow -->
-      <g v-if="bodyView" data-body opacity="0.75">
+      <!-- Body (top view): light outline of shoulders + head with nose, hip line, travel arrow -->
+      <g v-if="bodyView" data-body>
         <circle
           v-if="bodyView.shadow"
           :cx="bodyView.shadow.cx"
@@ -392,16 +466,16 @@ const bodyView = computed(() => {
           :fill-opacity="bodyView.shadow.opacity"
         />
         <g v-if="bodyView.travelTransform" :transform="bodyView.travelTransform" data-travel-arrow>
-          <path d="M 34 -7 L 52 0 L 34 7 Z" fill="#16a34a" fill-opacity="0.85" />
-          <line x1="26" y1="0" x2="40" y2="0" stroke="#16a34a" stroke-width="4" stroke-linecap="round" />
+          <line x1="30" y1="0" x2="44" y2="0" stroke="#16a34a" stroke-width="3" stroke-linecap="round" />
+          <path d="M 42 -6 L 54 0 L 42 6 Z" fill="#16a34a" />
         </g>
-        <g :transform="bodyView.hipTransform">
-          <ellipse cx="0" cy="0" rx="8" ry="17" fill="#64748b" fill-opacity="0.25" stroke="#475569" stroke-width="1" vector-effect="non-scaling-stroke" />
+        <g :transform="bodyView.hipTransform" data-hips>
+          <line x1="0" y1="-15" x2="0" y2="15" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-opacity="0.55" vector-effect="non-scaling-stroke" />
         </g>
         <g :transform="bodyView.shoulderTransform" data-shoulders>
-          <rect x="-6" y="-23" width="12" height="46" rx="6" fill="#475569" fill-opacity="0.4" />
-          <circle cx="0" cy="0" r="8.5" fill="#f1c6a8" stroke="#334155" stroke-width="1.2" vector-effect="non-scaling-stroke" />
-          <path d="M 7.5 -4.5 L 15 0 L 7.5 4.5 Z" fill="#334155" />
+          <rect x="-7" y="-24" width="14" height="48" rx="7" fill="#ffffff" fill-opacity="0.35" stroke="#334155" stroke-width="1.6" stroke-opacity="0.7" vector-effect="non-scaling-stroke" />
+          <path d="M 8 -4 L 15 0 L 8 4 Z" fill="#334155" fill-opacity="0.8" />
+          <circle cx="0" cy="0" r="8" fill="#fde2cf" stroke="#334155" stroke-width="1.4" vector-effect="non-scaling-stroke" />
         </g>
       </g>
 

@@ -38,6 +38,10 @@ export interface TraceSegment {
   edge: BladeEdge
   onIce: boolean
   skid: boolean
+  /** Normalised time of the segment's first point. */
+  startT: number
+  /** Normalised time of the segment's last point. */
+  endT: number
 }
 
 /** Point on the ice where a toepick strike occurs. */
@@ -216,6 +220,8 @@ export function buildFootTraceSegments(
   let activeEdge: BladeEdge | null = null
   let activeOnIce: boolean | null = null
   let activeSkid = false
+  let activeStartT = 0
+  let activeEndT = 0
 
   const flushSegment = (): void => {
     if (activePoints.length >= 2 && activeEdge !== null && activeOnIce !== null) {
@@ -228,6 +234,8 @@ export function buildFootTraceSegments(
         edge: activeEdge,
         onIce: activeOnIce,
         skid: activeSkid,
+        startT: activeStartT,
+        endT: activeEndT,
       })
     }
     activePoints = []
@@ -255,10 +263,12 @@ export function buildFootTraceSegments(
       activeEdge = a.edge
       activeOnIce = a.onIce
       activeSkid = a.skid ?? false
+      activeStartT = a.t
       activePoints = [{ x: a.x, y: a.y }]
     }
 
     activePoints.push({ x: endX, y: endY })
+    activeEndT = reachesEnd ? b.t : clampedT
 
     if (!reachesEnd) break
   }

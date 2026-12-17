@@ -92,6 +92,13 @@ export interface MoveSpec {
   phases: FootworkPhase[]
   /** `auto` rotates the result so the move reads left-to-right; `none` keeps it as authored. */
   orient?: 'auto' | 'none'
+  /**
+   * Optional lateral sway of the hips along the path: carried-forward keys, `n` centimetres to
+   * the right of the path at time `t`. The hips (and so the whole body) slide sideways over the
+   * skates while the feet keep being authored along the path — how a skater shifts the weight
+   * from skate to skate in two-foot moves such as the grapevine.
+   */
+  sway?: Array<{ t: number; n: number }>
 }
 
 const D2R = Math.PI / 180
@@ -515,6 +522,7 @@ export function buildFootworkAnimation(spec: MoveSpec): FootworkAnimation {
   const shoulderYaw = channel(spec.body, (k) => k.shoulderYaw, 0)
   const rise = channel(spec.body, (k) => k.rise, 0)
   const feetSpec = { left: footSampler(spec.left, 'left'), right: footSampler(spec.right, 'right') }
+  const sway = spec.sway && spec.sway.length > 0 ? channel(spec.sway, (k) => k.n, 0) : null
 
   const count = Math.max(160, Math.round(spec.durationSec * 60))
   const samples: Sample[] = []
@@ -533,6 +541,13 @@ export function buildFootworkAnimation(spec: MoveSpec): FootworkAnimation {
   for (let i = 0; i <= count; i += 1) {
     const t = i / count
     const hip = pathAt(built, t)
+    if (sway) {
+      // Sideways offset of the hips, perpendicular to the path; the feet's frame stays the path.
+      const offset = sway(t)
+      const h = hip.heading * D2R
+      hip.x += -Math.sin(h) * offset
+      hip.y += Math.cos(h) * offset
+    }
     const hipDegRaw = hip.heading + hipYaw(t)
     const shDegRaw = hip.heading + shoulderYaw(t)
     const hipDeg: number = lastHip === null ? hipDegRaw : unwrapTo(lastHip, hipDegRaw)

@@ -94,6 +94,30 @@ describe('FootworkViewer2D – learner UX', () => {
     expect(w.find('[data-minimap]').exists()).toBe(false)
   })
 
+  it('numbers the phases on the ice and highlights the current one', async () => {
+    const w = mountViewer()
+    const markers = w.findAll('[data-phase-marker]')
+    expect(markers.map((m) => m.attributes('data-phase-marker'))).toEqual(['1', '2', '3'])
+    await w.find('input[type="range"]').setValue('500')
+    const active = w.find('[data-phase-marker="2"] circle')
+    expect(active.attributes('fill')).toBe('#0f172a')
+  })
+
+  it('keeps the skater centred and shows the lifted foot only as a short trail', async () => {
+    const w = mountViewer()
+    await w.find('input[type="range"]').setValue('950')
+    const [x, y, width, height] = w.find('svg').attributes('viewBox')!.split(' ').map(Number) as [number, number, number, number]
+    const anim = buildFootworkAnimation(GLIDE_AND_JUMP)
+    const body = anim.body!.find((b) => b.t >= 0.95)!
+    expect(Math.abs(x + width / 2 - body.x)).toBeLessThan(40)
+    expect(Math.abs(y + height / 2 - body.y)).toBeLessThan(40)
+    // The left foot has been in the air since t = 0.4 (2.2 s ago); only ~0.35 s of its swing remains.
+    const airPaths = w.findAll('[data-trace="left"] path[data-on-ice="false"]')
+    expect(airPaths.length).toBe(1)
+    const xs = airPaths[0]!.attributes('d')!.match(/-?\d+(\.\d+)?/g)!.map(Number).filter((_, i) => i % 2 === 0)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(120)
+  })
+
   it('draws the body overlay and lets the learner hide it', async () => {
     const w = mountViewer()
     expect(w.find('[data-body]').exists()).toBe(true)

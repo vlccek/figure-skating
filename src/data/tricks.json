@@ -64,8 +64,7 @@
         "fix": "Před skluzem se ujisti, že váha sedí nad bříšky bruslí, a trup drž vzpřímený."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/marching-gliding.json"
+    "videoSegments": []
   },
   {
     "id": "forward-swizzles",
@@ -100,8 +99,7 @@
         "fix": "Cvič citronky u mantinelu s rukama v bok a odraz veď jen pokrčenými koleny."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/forward-swizzles.json"
+    "videoSegments": []
   },
   {
     "id": "snowplow-stop",
@@ -135,8 +133,7 @@
         "fix": "Cvič citronky před brzdou, aby váha seděla nad oběma nohama symetricky."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/snowplow-stop.json"
+    "videoSegments": []
   },
   {
     "id": "backward-swizzles",
@@ -171,8 +168,7 @@
         "fix": "Zpomal fázi roznožení a vědomě stlač paty k sobě, aby pohyb vzad vznikal symetricky."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/backward-swizzles.json"
+    "videoSegments": []
   },
   {
     "id": "one-foot-glide",
@@ -188,7 +184,7 @@
     ],
     "steps": [
       "Rozjeď se dvěma nohami do plynulého skluzu a přenes váhu plně na jednu nohu.",
-      "Volnou nohu zvedej pomalu do výšky kolena stojné nohy a opři ji u kotníku, špička míří dolů.",
+      "Volnou nohu zvedni jen kousek nad led a přilož ji ke kotníku stojné nohy, špička míří dolů.",
       "Drž skluz na jedné noze co nejdéle s trupem vzpřímeným a pokrčeným kolenem stojné nohy.",
       "Před zpomalením polož volnou nohu zpět na led a skluz opakuj na druhou nohu."
     ],
@@ -208,14 +204,13 @@
         "fix": "Zvedej volnou nohu ke kotníku stojné nohy, špička dolů, a rovnováhu řeš pokrčením kolena."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/one-foot-glide.json"
+    "videoSegments": []
   },
   {
     "id": "t-stop",
     "name": "T-brzda",
     "englishName": "T-Stop",
-    "summary": "Brzdění přiložením zadní nohy kolmo za patu stojné nohy na vnější nebo vnitřní hranu.",
+    "summary": "Brzdění přiložením zadní nohy kolmo za patu stojné nohy na její vnější hranu.",
     "style": "basics",
     "level": 0,
     "skateType": "both",
@@ -224,7 +219,7 @@
     ],
     "steps": [
       "Sklouzni se na jedné noze v základním postoji a druhou nohu přilož za patu stojné nohy kolmo na směr jízdy.",
-      "Přenášej váhu postupně na zadní brzdovou nohu a nech její vnitřní hranu seškrábat led.",
+      "Přenášej váhu postupně na zadní brzdovou nohu a nech její vnější hranu jemně seškrábat led.",
       "Brzdu drž jemně a kontroluj intenzitu tlakem, dokud se skluz nezastaví."
     ],
     "tips": [
@@ -243,8 +238,7 @@
         "fix": "Přenášej váhu postupně a drž hlavu nad stojnou nohou po celou dobu brzdy."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/t-stop.json"
+    "videoSegments": []
   },
   {
     "id": "forward-edges",
@@ -259,9 +253,9 @@
     ],
     "steps": [
       "Rozjeď se na jedné noze a nakloň celé tělo do oblouku tak, aby brusle pracovala na jedné hraně.",
-      "Vnější hrana: nakloň se mírně ven od oblouku a nech nůž kreslit kruh kolem těla.",
-      "Vnitřní hrana: nakloň se do oblouku a nech nůž kreslit kruh dovnitř, koleno vede nad špičkou.",
-      "Střídej hrany po celém kruhu s plynulým přenosem váhy bez zvedání nohy."
+      "Vnější hrana: nakloň se do oblouku na stranu stojné nohy (levá noha jede doleva, pravá doprava) a nech nůž kreslit kruh kolem těla.",
+      "Vnitřní hrana: nakloň se do oblouku na stranu volné nohy (levá noha jede doprava), koleno vede nad špičkou.",
+      "Na konci oblouku přešlápni na druhou nohu a navaž obloukem na opačnou stranu — oblouky se řadí jako vlnovka podél čáry."
     ],
     "tips": [
       "Hrana vzniká náklonem celého těla od kotníku, ne jenom otáčením brusle.",
@@ -279,8 +273,7 @@
         "fix": "Drž trup vzpřímený a naklánej jen mírně nad kotníkem stojné nohy."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/forward-edges.json"
+    "videoSegments": []
   },
   {
     "id": "forward-crossovers",
@@ -294,7 +287,7 @@
       "forward-edges"
     ],
     "steps": [
-      "Jeď po oblouku na vnitřní hraně vnitřní (levé) nohy a vnější hraně vnější (pravé) nohy.",
+      "Jeď po oblouku proti směru hodinových ručiček: vnitřní (levá) noha na vnější hraně, vnější (pravá) noha na vnitřní hraně.",
       "Přenes váhu plně na levou nohu, pravou nohu překřiž přes ni a polož ji na led vedle levého bříška.",
       "Přenes váhu na překříženou pravou nohu a levou nohu dotlač pod tělem na vnější hraně.",
       "Rytmus opakuj plynule po celém oblouku s pokrčenými koleny a trupem nakloněným do zatáčky."
@@ -330,14 +323,14 @@
       "forward-crossovers"
     ],
     "steps": [
-      "Jeď obloukem vzad s váhou na vnitřních hranách obou nožů a pohledem přes vnější rameno do směru jízdy.",
-      "Překřiž vnější nohu přes vnitřní a polož ji na led bříškem, špička míří do směru jízdy vzad.",
+      "Jeď obloukem vzad po směru hodinových ručiček: vnitřní (levá) noha na vnější hraně, vnější (pravá) na vnitřní hraně, pohled přes vnitřní (levé) rameno do směru jízdy.",
+      "Překřiž vnější (pravou) nohu před vnitřní a polož ji na led na vnitřní hranu, rovnoběžně se stojnou nohou.",
       "Dolní nohu dotlač pod tělem na vnější hraně a zopakuj křížení.",
       "Trup nech mírně nakloněný do oblouku a kolena stále pokrčená."
     ],
     "tips": [
       "Pohled přes rameno určuje směr jízdy — bez něj se brusle rozcházejí.",
-      "Křížená noha se klade na led špičkou do směru jízdy, ne dozadu."
+      "Kříženou nohu pokládej rovnoběžně se stojnou nohou, špičku nevytáčej ven."
     ],
     "commonMistakes": [
       {
@@ -351,8 +344,7 @@
         "fix": "Cvič křížení u mantinelu s vědomým otočením bříška brusle do směru jízdy."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/backward-crossovers.json"
+    "videoSegments": []
   },
   {
     "id": "two-foot-turn",
@@ -387,8 +379,7 @@
         "fix": "Před obratem přenes váhu na bříška a po obratu udrž pokrčená kolena nad špičkami."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/two-foot-turn.json"
+    "videoSegments": []
   },
   {
     "id": "mohawk-turn",
@@ -405,7 +396,7 @@
     "steps": [
       "Rozjeď se vpřed na levé vnitřní hraně a pravou nohu nech volně u kotníku.",
       "Otevři kyčle a otoč pravou nohu vnitřní hranou do jízdy vzad vedle levé nohy.",
-      "Přenes váhu plynule na pravou nohu a levou nohu zvedni za tělem.",
+      "Přenes váhu plynule na pravou nohu a levou nohu zvedni z ledu před tělem, nad stopou.",
       "Po obratu pokračuj jízdou vzad s váhou na vnitřní hraně pravé nohy."
     ],
     "tips": [
@@ -430,7 +421,7 @@
     "id": "hockey-stop",
     "name": "Hokejová brzda",
     "englishName": "Hockey Stop",
-    "summary": "Dynamické vytočení boků o 90° se současným seškrábnutím na přední vnější a zadní vnitřní hraně.",
+    "summary": "Dynamické vytočení boků o 90° se současným seškrábnutím ledu: přední noha na vnitřní, zadní na vnější hraně.",
     "style": "freestyle",
     "level": 1,
     "skateType": "both",
@@ -441,7 +432,7 @@
     "steps": [
       "Rozjeď se, pokrč kolena a přenes váhu nad bříška bruslí.",
       "Vytoč boky a ramena o 90° ke směru jízdy a nech obě nohy seškrábat led současně.",
-      "Přední noha brzdí na vnější hraně, zadní na vnitřní hraně; kolena nech hluboko pokrčená.",
+      "Přední noha (blíž ke směru jízdy) brzdí na vnitřní hraně, zadní na vnější hraně; kolena nech hluboko pokrčená.",
       "Po zastavení se otoč zpět do jízdy vpřed a opakuj na obě strany."
     ],
     "tips": [
@@ -497,7 +488,6 @@
       }
     ],
     "videoSegments": [],
-    "mocapFile": "/mocap/two-foot-spin.json",
     "previewImage": "/previews/two-foot-spin.webp"
   },
   {
@@ -533,8 +523,7 @@
         "fix": "Nejdřív vyšvihni koleno vpřed a teprve potom propni odrazovou nohu."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/bunny-hop.json"
+    "videoSegments": []
   },
   {
     "id": "three-turn",
@@ -570,8 +559,7 @@
         "fix": "Po obratu nech koleno pokrčené a váhu nad bříškem, výjezd cvič samostatně."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/three-turn.json"
+    "videoSegments": []
   },
   {
     "id": "one-foot-spin",
@@ -607,8 +595,7 @@
         "fix": "Nejprve nájezd a zcentrování, potom sbal paže — pořadí je zásadní."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/one-foot-spin.json"
+    "videoSegments": []
   },
   {
     "id": "waltz-jump",
@@ -644,8 +631,7 @@
         "fix": "Trénuj výjezd na pravé vnější hraně vzad samostatně a drž kyčel nad bříškem."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/waltz-jump.json"
+    "videoSegments": []
   },
   {
     "id": "salchow-jump",
@@ -977,8 +963,7 @@
         "fix": "Sniž těžiště pomalu a kontroluj, že váha zůstává nad bříškem stojné brusle."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/sit-spin.json"
+    "videoSegments": []
   },
   {
     "id": "hydroblade",
@@ -1088,8 +1073,7 @@
         "fix": "Pružně zvedni těžiště těsně před špičkou závorky a ihned po změně hrany znovu klesni do stojného kolene."
       }
     ],
-    "videoSegments": [],
-    "mocapFile": "/mocap/bracket-turn.json"
+    "videoSegments": []
   },
   {
     "id": "rocker-turn",

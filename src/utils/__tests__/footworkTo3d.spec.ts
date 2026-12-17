@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { tricks } from '@/data'
 import { getFootworkByTrickId } from '@/data/footwork'
 
 import { footworkToMocapClip } from '../footworkTo3d'
@@ -59,6 +60,18 @@ describe('footworkToMocapClip', () => {
         const mid = { x: (hip.x + ankle.x) / 2, z: (hip.z + ankle.z) / 2 }
         const fwd = { x: j.right_hip.z - j.left_hip.z, z: j.left_hip.x - j.right_hip.x }
         expect((knee.x - mid.x) * fwd.x + (knee.z - mid.z) * fwd.z).toBeGreaterThan(-0.02)
+      }
+    }
+  })
+
+  it('plays at a believable speed for every trick: no pelvis jumps, no frantic motion', () => {
+    for (const trick of tricks) {
+      const clip = footworkToMocapClip(getFootworkByTrickId(trick.id)!)!
+      for (let i = 1; i < clip.frames.length; i += 1) {
+        const a = clip.frames[i - 1]!.joints.pelvis
+        const b = clip.frames[i]!.joints.pelvis
+        const speed = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * clip.fps
+        expect(speed, `${trick.id} pelvis speed at frame ${i}`).toBeLessThan(5.5)
       }
     }
   })

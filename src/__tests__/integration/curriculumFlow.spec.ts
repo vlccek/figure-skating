@@ -21,12 +21,12 @@ describe('curriculum flow', () => {
     // All 44 tricks (29 core + 3 turns + 12 FSIKS) are rendered on the home view.
     expect(curriculumCards(wrapper).length).toBe(44)
 
-    // Enable "Pouze s 3D modelem" → 21 tricks with real 3D models remain.
-    const only3d = wrapper.findAll('label').find((label) => label.text().includes('Pouze s 3D modelem'))
+    // Enable "Pouze se skutečným 3D záznamem" → the 5 jumps with real FS-Jump3D motion capture remain.
+    const only3d = wrapper.findAll('label').find((label) => label.text().includes('Pouze se skutečným 3D záznamem'))
     await only3d?.find('input').setValue(true)
     await flushPromises()
     const filtered = curriculumCards(wrapper)
-    expect(filtered.length).toBe(21)
+    expect(filtered.length).toBe(5)
     const salchowCard = filtered.find((card) => card.text().includes('Salchow'))
     expect(salchowCard).toBeDefined()
 
@@ -45,7 +45,8 @@ describe('curriculum flow', () => {
     expect(wrapper.text()).toContain('Odraz')
     expect(wrapper.text()).toContain('Dopad')
 
-    // Clicking a prerequisite pill navigates cleanly and loads Waltz jump's 2D + 3D model.
+    // Clicking a prerequisite pill navigates cleanly; Waltz jump has no recorded 3D, so it gets the
+    // 3D skater generated from its 2D footwork.
     const waltzPrereq = wrapper
       .findAll('button')
       .find((button) => button.text().includes('Kadet (Valčíkový skok)'))
@@ -54,8 +55,9 @@ describe('curriculum flow', () => {
     expect(wrapper.find('h1').text()).toBe('Kadet (Valčíkový skok)')
     expect(wrapper.text()).toContain('Animace práce nohou')
     await vi.waitFor(() => {
-      if (!wrapper.text().includes('Snímek 0 / 89')) throw new Error('waltz mocap not loaded yet')
+      if (!wrapper.text().includes('vypočteno z 2D animace')) throw new Error('generated 3D skater not shown yet')
     })
+    expect(wrapper.text()).toMatch(/Snímek 0 \/ \d+/)
     wrapper.unmount()
   })
 

@@ -86,6 +86,20 @@ function angleDiff(a: number, b: number): number {
   return d
 }
 
+/** Below this plan distance (m) from the skating blade, a free foot is lifted clear of the boot. */
+const FREE_FOOT_CLEARANCE = 0.22
+/** Extra ankle height (m) of a free foot right next to the skating boot. */
+const FREE_FOOT_CLEAR_LIFT = 0.13
+
+/** Plan-view (X–Z) distance from `p` to the segment `a`–`b`. */
+function distToSegmentXZ(p: Vec, a: Vec, b: Vec): number {
+  const ax = b[0] - a[0]
+  const az = b[2] - a[2]
+  const len2 = ax * ax + az * az
+  const t = len2 > 0 ? clamp(((p[0] - a[0]) * ax + (p[2] - a[2]) * az) / len2, 0, 1) : 0
+  return Math.hypot(p[0] - (a[0] + ax * t), p[2] - (a[2] + az * t))
+}
+
 /** Two-bone IK: knee position for a leg from `hip` to `ankle`, bending toward `bendDir`. */
 function solveKnee(hip: Vec, ankle: Vec, bendDir: Vec): { knee: Vec; ankle: Vec } {
   let d = sub(ankle, hip)
@@ -231,6 +245,8 @@ export function footworkToMocapClip(animation: FootworkAnimation): MocapClip | n
   let wasAirborne = false
   let armLag = 0
   let gatherSmoothed = 0
+  let leanSmoothed = 0
+  let supportOffset: Vec = [0, 0, 0]
 
   for (let i = 0; i < frameCount; i += 1) {
     const t = i / (frameCount - 1)
@@ -294,27 +310,56 @@ export function footworkToMocapClip(animation: FootworkAnimation): MocapClip | n
     }
 
     // --- Lean into the curve: tilt the body about the blades' contact point ---
-    const feetOnIce = [left, right].filter((f) => f.onIce)
-    const support: Vec =
-      feetOnIce.length > 0
-        ? [
-            (feetOnIce.reduce((acc, f) => acc + f.x, 0) / feetOnIce.length) * unit,
-            0,
-            (feetOnIce.reduce((acc, f) => acc + f.y, 0) / feetOnIce.length) * unit,
-          ]
-        : [pelvis0[0], 0, pelvis0[2]]
+    // Pivot of the lean: the blades in contact, weighted by how much weight each carries.
+    // Kept relative to the hips and eased over time, so lifting a foot never jerks the body.
+    let wSum = 0
+    let ox = 0
+    let oz = 0
+    for (const f of [left, right]) {
+      if (!f.onIce) continue
+      const w = Math.max(0.05, f.weight)
+      wSum += w
+      ox += w * (f.x * unit - pelvis0[0])
+      oz += w * (f.y * unit - pelvis0[2])
+    }
+    const targetOffset: Vec = wSum > 0 ? [ox / wSum, 0, oz / wSum] : [0, 0, 0]
+    supportOffset = lerpV(supportOffset, targetOffset, i === 0 ? 1 : 0.2)
+    const support: Vec = [pelvis0[0] + supportOffset[0], 0, pelvis0[2] + supportOffset[2]]
     const travelAxis: Vec = kin.speed > 0.05 ? norm(kin.vel) : heading(b.hipDeg)
     // With Y up and plan y → Z, rotating about the travel axis by +angle tips the top to the
     // travel-right, so a lean toward the curve's centre (travel-left for lean > 0) is −lean.
-    const leanAngle = airborne ? 0 : -kin.lean
+    // Eased so take-offs and landings do not snap the body upright.
+    leanSmoothed += ((airborne ? 0 : -kin.lean) - leanSmoothed) * (i === 0 ? 1 : 0.15)
+    const leanAngle = leanSmoothed
     for (const j of UPPER_BODY) joints[j] = tiltAbout(joints[j], support, travelAxis, leanAngle)
     const pelvis = joints.pelvis
 
     // --- Legs ---
+    const feet = { left: footJoints(left, unit), right: footJoints(right, unit) }
+    // A free foot tucked close to the skating boot (behind the heel, at the ankle) is carried
+    // higher in 3D, so the two boots never pass through each other.
+    for (const [air, ice, airPose] of [
+      [feet.left, feet.right, left],
+      [feet.right, feet.left, right],
+    ] as const) {
+      if (airPose.onIce || !(airPose === left ? right.onIce : left.onIce)) continue
+      const d = Math.min(
+        distToSegmentXZ(air.ankle, ice.ankle, ice.toe),
+        distToSegmentXZ(air.toe, ice.ankle, ice.toe),
+      )
+      const extra = FREE_FOOT_CLEAR_LIFT * smooth01((FREE_FOOT_CLEARANCE - d) / FREE_FOOT_CLEARANCE)
+      if (extra <= 0) continue
+      const minAnkle = ice.ankle[1] + extra
+      if (air.ankle[1] < minAnkle) {
+        const dy = minAnkle - air.ankle[1]
+        air.ankle = add(air.ankle, [0, dy, 0])
+        air.toe = add(air.toe, [0, dy, 0])
+      }
+    }
     for (const [side, sign] of [['left', -1], ['right', 1]] as const) {
       const foot = side === 'left' ? left : right
       const hip = tiltAbout(add(add(pelvis0, scale(hipRight, sign * HIP_HALF)), [0, -0.04, 0]), support, travelAxis, leanAngle)
-      const f = footJoints(foot, unit)
+      const f = feet[side]
       // Knee over the toes, but a hip only turns out so far.
       const turnout = clamp(angleDiff(b.hipDeg, foot.angleDeg), -MAX_KNEE_TURNOUT_DEG, MAX_KNEE_TURNOUT_DEG)
       const kneeDir = norm(add(heading(b.hipDeg + turnout), [0, 0.15, 0]))

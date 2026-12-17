@@ -11,6 +11,8 @@
  * - FLICKER: an edge/direction label on the ice lasting less than 0.06 s.
  * - FREE_SWAP: a lifted foot swaps from one side of the hips to the other while in the air
  *   (fine when the legs really cross, e.g. crossovers — otherwise the free leg teleports).
+ * - TEMPO: unrealistic speed — hips faster than 4.5 m/s, or the hips turning faster than
+ *   3 rev/s on the ice (turns, learner spins) / 4 rev/s in the air (single jumps).
  *
  * Exit code is always 0; read the report.
  */
@@ -158,6 +160,35 @@ function lintReach(anim: FootworkAnimation, issues: Issue[]): void {
   }
 }
 
+function lintTempo(anim: FootworkAnimation, issues: Issue[]): void {
+  const body = anim.body
+  if (!body || body.length < 3) return
+  const dur = anim.durationSec
+  const fast: boolean[] = []
+  const spin: boolean[] = []
+  let vMax = 0
+  let wMax = 0
+  for (let i = 0; i < body.length; i += 1) {
+    const p = body[Math.max(0, i - 2)]!
+    const n = body[Math.min(body.length - 1, i + 2)]!
+    const dt = (n.t - p.t) * dur
+    const v = dt > 0 ? Math.hypot(n.x - p.x, n.y - p.y) / 100 / dt : 0
+    const w = dt > 0 ? Math.abs(n.hipDeg - p.hipDeg) / 360 / dt : 0
+    const air = !anim.leftFoot[i]?.onIce && !anim.rightFoot[i]?.onIce
+    fast.push(v > 4.5)
+    spin.push(w > (air ? 4 : 3))
+    vMax = Math.max(vMax, v)
+    wMax = Math.max(wMax, w)
+  }
+  const pseudo = body as unknown as FootKeyframe[]
+  for (const [a, b] of ranges(fast, pseudo, 0.03 / dur)) {
+    issues.push({ kind: 'TEMPO', from: a, to: b, detail: `hips move up to ${vMax.toFixed(1)} m/s (max 4.5)` })
+  }
+  for (const [a, b] of ranges(spin, pseudo, 0.03 / dur)) {
+    issues.push({ kind: 'TEMPO', from: a, to: b, detail: `hips turn up to ${wMax.toFixed(1)} rev/s (max 3 on ice, 4 in the air)` })
+  }
+}
+
 let total = 0
 for (const spec of specs) {
   const anim = buildFootworkAnimation(spec)
@@ -165,6 +196,7 @@ for (const spec of specs) {
   lintFoot(anim, 'left', issues)
   lintFoot(anim, 'right', issues)
   lintReach(anim, issues)
+  lintTempo(anim, issues)
   total += issues.length
   const byKind = new Map<string, number>()
   for (const i of issues) byKind.set(i.kind, (byKind.get(i.kind) ?? 0) + 1)

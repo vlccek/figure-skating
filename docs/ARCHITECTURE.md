@@ -608,6 +608,6 @@ FootworkViewer2D
 ```
 
 - **Typy:** `src/types/footwork.ts` rozšířen pouze o volitelná pole (`FootKeyframe.lift`, `FootKeyframe.skid`, `BodyKeyframe`, `FootworkAnimation.body`, `FootworkAnimation.unitCm`). Starší data bez těchto polí se dál vykreslí (bez kamery a měřítka).
-- **3D pro všechny prvky:** `src/utils/footworkTo3d.ts` z 2D animace vypočte 18kloubový klip (IK kolen nad špičkami, náklon do oblouku podle rychlosti a poloměru, paže přitažené v piruetách a skocích, vyhlazení). Prvky bez reálného 3D záznamu ho zobrazují v `JumpViewer3D`.
+- **3D pro všechny prvky:** reálný záznam (FS-Jump3D) mají jen skoky Salchow, toeloop, rittberger, flip a axel; ostatní prvky (včetně dřívějších rigů z figureskating.guide, které měly špatné tempo) používají `src/utils/footworkTo3d.ts`, který z 2D animace vypočte 18kloubový klip (IK kolen nad špičkami, náklon do oblouku podle rychlosti a poloměru, paže přitažené v piruetách a skocích, vyhlazení). Prvky bez reálného 3D záznamu ho zobrazují v `JumpViewer3D`.
 - **Výkon:** animace se staví líně při prvním otevření prvku a cachují se (`getFootworkByTrickId`).
 - **Kontrola kvality:** `bun scripts/footwork-preview.ts out.html [ids]` vytvoří kontaktní arch (časová osa hran, stopy, tělo, brusle), `bun scripts/footwork-lint.ts [ids]` hlídá fyzikální věrohodnost (nůž bokem bez smyku, dosah nohy, protínání bruslí, blikání hran, přeskakování volné nohy). Testy `src/data/footwork/__tests__/footwork.spec.ts` hlídají pokrytí, fáze, doskoky skoků na PZven, počet otáček a vystředění piruet.

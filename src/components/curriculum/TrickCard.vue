@@ -103,9 +103,10 @@ function statusDotClass(): string {
         </span>
         <span
           v-if="trick.mocapFile"
+          title="Skutečný 3D záznam pohybu (motion capture)"
           class="rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-2 py-0.5 font-display font-bold tracking-wide text-white shadow-sm"
         >
-          3D
+          3D záznam
         </span>
       </span>
 

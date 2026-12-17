@@ -23,27 +23,11 @@ const VALID_SEGMENT_TYPES: readonly VideoSegmentType[] = ['explanation', 'demo',
 const VALID_PLAYBACK_RATES: readonly number[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5];
 const FOOT_JOINTS: readonly JointName[] = ['left_ankle', 'left_toe', 'right_ankle', 'right_toe'];
 const EXPECTED_3D_TRICKS: Record<string, string> = {
-  'marching-gliding': '/mocap/marching-gliding.json',
-  'forward-swizzles': '/mocap/forward-swizzles.json',
-  'snowplow-stop': '/mocap/snowplow-stop.json',
-  'backward-swizzles': '/mocap/backward-swizzles.json',
-  'one-foot-glide': '/mocap/one-foot-glide.json',
-  't-stop': '/mocap/t-stop.json',
-  'forward-edges': '/mocap/forward-edges.json',
-  'backward-crossovers': '/mocap/backward-crossovers.json',
-  'two-foot-turn': '/mocap/two-foot-turn.json',
-  'two-foot-spin': '/mocap/two-foot-spin.json',
-  'bunny-hop': '/mocap/bunny-hop.json',
-  'three-turn': '/mocap/three-turn.json',
-  'one-foot-spin': '/mocap/one-foot-spin.json',
-  'waltz-jump': '/mocap/waltz-jump.json',
   'salchow-jump': '/mocap/salchow.json',
   'toe-loop-jump': '/mocap/toe-loop.json',
   'loop-jump': '/mocap/loop.json',
   'flip-jump': '/mocap/flip.json',
   'axel-jump': '/mocap/axel.json',
-  'sit-spin': '/mocap/sit-spin.json',
-  'bracket-turn': '/mocap/bracket-turn.json',
 };
 
 function loadMocapFile(mocapPath: string): MocapClip {
@@ -174,7 +158,7 @@ describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
     }
   });
 
-  it('attaches 3D mocap files to all 21 tricks with real 3D models', () => {
+  it('attaches real FS-Jump3D motion capture to the 5 recorded jumps (others get a 3D skater generated from 2D)', () => {
     for (const trick of tricks) {
       const expected = EXPECTED_3D_TRICKS[trick.id];
       if (expected) {
@@ -196,7 +180,7 @@ describe('curriculum data integrity (tricks.json + fsiks-tricks.json)', () => {
   });
 });
 
-describe('public/mocap/*.json for all 21 3D tricks', () => {
+describe('public/mocap/*.json for the 5 recorded jumps', () => {
   for (const [trickId, mocapPath] of Object.entries(EXPECTED_3D_TRICKS)) {
     describe(mocapPath, () => {
       const clip = loadMocapFile(mocapPath);

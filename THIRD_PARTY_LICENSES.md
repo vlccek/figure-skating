@@ -12,7 +12,7 @@ Tento dokument shrnuje externí zdroje, datové sady a média převzatá a adapt
   - Zdrojový kód (`src/lib/*`): **MIT License**
   - Textový obsah a diagramy / data prvků (`src/data/*`): **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**
 - **Použití v projektu:**
-  - Převod a export 16 coach-verified 3D rigů (`source: "figureskating-guide"`) do `public/mocap/*.json` (`marching-gliding`, `forward-swizzles`, `snowplow-stop`, `backward-swizzles`, `one-foot-glide`, `t-stop`, `forward-edges`, `backward-crossovers`, `two-foot-turn`, `two-foot-spin`, `bunny-hop`, `three-turn`, `one-foot-spin`, `waltz-jump`, `sit-spin`, `bracket-turn`) pomocí skriptu `scripts/import-figureskating-guide.mjs`.
+  - Dříve: export 16 3D rigů (`source: "figureskating-guide"`) skriptem `scripts/import-figureskating-guide.mjs`. Od `T22` se nepoužívají (přehrávaly se 1,25–2,5× rychleji než realita a obsahovaly skoky v poloze); 3D postava těchto prvků se počítá z vlastních 2D animací (`src/utils/footworkTo3d.ts`).
   - Adaptace 2D stop práce nohou (`src/data/footwork/moves/basics.ts`, `figure.ts`) a odborných popisů prvků vč. obratů *Bracket*, *Rocker* a *Counter*: poloměry oblouků, časování fází a natočení těla z trenérsky ověřených rigů (`src/lib/moves.js`) jsou převzaty jako reference a znovu zapsány pro vlastní builder (`src/utils/footworkBuilder.ts`). Odvozená data jsou šířena pod stejnou licencí **CC BY-SA 4.0**.
   - Pravidlo směru oblouku pro hrany (`lobeSense` v `src/lib/skating.js`, MIT) je použito v `src/utils/footworkBuilder.ts` pro odvození vnitřní/vnější hrany ze stopy.
 

@@ -66,7 +66,7 @@ describe('CurriculumFilters', () => {
   it('toggles progress status, onlyWith3D and onlyUnlocked', async () => {
     const wrapper = mountFilters();
     await findCheckbox(wrapper, 'Ovládám')?.setValue(true);
-    await findCheckbox(wrapper, 'Pouze s 3D modelem')?.setValue(true);
+    await findCheckbox(wrapper, 'Pouze se skutečným 3D záznamem')?.setValue(true);
     await findCheckbox(wrapper, 'Pouze odemčené')?.setValue(true);
     const events = wrapper.emitted('update:modelValue') as Array<[FilterState]>;
     expect(events[0]?.[0].statuses).toEqual(['mastered']);

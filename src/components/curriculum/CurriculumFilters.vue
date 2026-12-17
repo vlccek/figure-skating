@@ -240,7 +240,7 @@ function isChecked(values: readonly unknown[], value: unknown): boolean {
               :checked="modelValue.onlyWith3D"
               @change="update({ onlyWith3D: !modelValue.onlyWith3D })"
             />
-            <span>Pouze s 3D modelem</span>
+            <span>Pouze se skutečným 3D záznamem</span>
           </label>
 
           <label

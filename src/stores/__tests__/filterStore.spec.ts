@@ -94,14 +94,11 @@ describe('useFilterStore – filteredTricks', () => {
     expect(filterStore.filteredTricks).toHaveLength(0)
   });
 
-  it('onlyWith3D shows only tricks with a mocap file', () => {
+  it('onlyWith3D shows only tricks with a real motion-capture file', () => {
     const store = useFilterStore()
     store.setFilters({ onlyWith3D: true })
     const ids = store.filteredTricks.map((t) => t.id)
-    expect(ids).toHaveLength(21)
-    expect(ids).toContain('salchow-jump')
-    expect(ids).toContain('bracket-turn')
-    expect(ids).toContain('one-foot-glide')
+    expect(ids.sort()).toEqual(['axel-jump', 'flip-jump', 'loop-jump', 'salchow-jump', 'toe-loop-jump'])
     expect(ids.every((id) => Boolean(tricks.find((t) => t.id === id)?.mocapFile))).toBe(true)
   });
 

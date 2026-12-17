@@ -1,31 +1,117 @@
 import type { FootKey, MoveSpec } from '@/utils/footworkBuilder'
 
 /**
- * Builds the foot keys of a stepping rotation on the spot: each foot is pinned to the ice
- * while the other one is briefly lifted and re-placed (triangle spin).
+ * Triangle spin: a rotation on the spot made of small alternating steps whose footprints are
+ * the three corners of a small triangle under the hips. The hips stand still (a `hold` in the
+ * path, so the path frame is fixed to the ice) and turn 60° anticlockwise per step; the foot
+ * that stays down pivots on the ball of the foot, the other one steps to the empty corner.
+ * Six steps make one turn and the footprints cycle through the triangle twice.
  */
-function steppingFeet(
-  t0: number,
-  t1: number,
-  steps: number,
-  side: 'left' | 'right',
-): FootKey[] {
-  const n = side === 'left' ? -17 : 17
-  const period = (t1 - t0) / steps
-  const keys: FootKey[] = [
-    { t: 0, a: 0, n, yaw: 0, contact: 'blade', edge: 'F' },
-    { t: t0, a: 0, n, yaw: 0, contact: 'blade', edge: 'F', pin: true },
-  ]
-  for (let k = side === 'right' ? 0 : 1; k < steps; k += 2) {
-    const s = t0 + (k + 0.5) * period
-    keys.push({ t: s - period * 0.3, contact: 'air', lift: 6 })
-    keys.push({ t: s + period * 0.25, contact: 'blade', lift: 0, pin: true })
+function triangleSpinMove(): MoveSpec {
+  const T0 = 0.16
+  const T1 = 0.84
+  const STEPS = 12
+  const STEP_DEG = -60
+  const R = 12
+  const period = (T1 - T0) / STEPS
+  const round = (v: number): number => Math.round(v * 100) / 100
+  const corner = (deg: number): { a: number; n: number } => ({
+    a: round(R * Math.cos((deg * Math.PI) / 180)),
+    n: round(R * Math.sin((deg * Math.PI) / 180)),
+  })
+  /** Hip yaw (= yaw of a planted foot) at time t of the stepping part. */
+  const hip = (t: number): number => round((STEP_DEG * (t - T0)) / period)
+  const yawEnd = STEP_DEG * STEPS
+
+  // Corner (angle in degrees around the hips, 0 = ahead, 90 = right) under each foot per step.
+  const corners = { left: [-60], right: [60] }
+  let empty = 180
+  for (let k = 0; k < STEPS; k += 1) {
+    const side = k % 2 === 0 ? 'left' : 'right'
+    const from = corners[side][corners[side].length - 1]!
+    corners[side].push(empty)
+    corners[side === 'left' ? 'right' : 'left'].push(corners[side === 'left' ? 'right' : 'left'].slice(-1)[0]!)
+    empty = from
   }
-  keys.push({ t: t1, contact: 'blade', lift: 0 })
-  keys.push({ t: t1 + 0.04, a: 0, n, yaw: 0 })
-  keys.push({ t: 1, a: 0, n, yaw: 0 })
-  return keys
+
+  const feet = (side: 'left' | 'right'): FootKey[] => {
+    const n0 = side === 'left' ? -12 : 12
+    const start = corner(corners[side][0]!)
+    const keys: FootKey[] = [
+      { t: 0, frame: 'path', a: 0, n: n0, yaw: 0, lift: 0, contact: 'blade', edge: 'F' },
+      { t: T0 - 0.04, a: 0, n: n0, yaw: 0 },
+      { t: T0, a: start.a, n: start.n, yaw: 0 },
+    ]
+    for (let k = 0; k < STEPS; k += 1) {
+      const ts = T0 + k * period
+      const here = corner(corners[side][k]!)
+      const next = corner(corners[side][k + 1]!)
+      const moving = (k % 2 === 0) === (side === 'left')
+      if (!moving) {
+        keys.push({ t: round4(ts + period * 0.5), a: here.a, n: here.n, yaw: hip(ts + period * 0.5) })
+        continue
+      }
+      const up = ts + period * 0.12
+      const mid = ts + period * 0.45
+      const down = ts + period * 0.8
+      keys.push(
+        { t: round4(up), a: here.a, n: here.n, yaw: hip(up), lift: 0, contact: 'air' },
+        { t: round4(mid), a: round((here.a + next.a) / 2), n: round((here.n + next.n) / 2), yaw: hip(mid), lift: 7 },
+        { t: round4(down), a: next.a, n: next.n, yaw: hip(down), lift: 0, contact: 'blade', edge: 'F' },
+      )
+    }
+    const end = corner(corners[side][STEPS]!)
+    keys.push(
+      { t: T1, a: end.a, n: end.n, yaw: yawEnd },
+      { t: T1 + 0.05, a: 0, n: n0, yaw: yawEnd },
+      { t: T1 + 0.09, edge: 'auto' },
+      { t: 1, a: 0, n: n0, yaw: yawEnd },
+    )
+    return keys
+  }
+
+  const body: MoveSpec['body'] = [{ t: 0, hipYaw: 0, shoulderYaw: 0, rise: -6 }]
+  for (let k = 0; k <= STEPS; k += 1) {
+    const t = T0 + k * period
+    body.push({ t: round4(t), hipYaw: hip(t), shoulderYaw: hip(t) - (k === 0 || k === STEPS ? 0 : 12), rise: -10 })
+  }
+  body.push({ t: 1, hipYaw: yawEnd, shoulderYaw: yawEnd, rise: -6 })
+
+  return {
+    trickId: 'triangle-spin',
+    title: 'Triangle Spin (otáčení po krocích)',
+    source: 'fsiks-tricktionary',
+    notes:
+      'Rotace na místě proti směru hodinových ručiček z malých střídavých kroků. Stopy kroků leží v rozích malého trojúhelníku pod boky: noha, která stojí, se jen otáčí na bříšku, druhá překročí do volného rohu. Každý krok pootočí tělo o 60°, takže tři kroky (levá, pravá, levá) dají půl otáčky a stopy jednou obejdou celý trojúhelník; animace ukazuje dvě otáčky.',
+    durationSec: 7,
+    path: [
+      { kind: 'line', len: 110, time: T0 },
+      { kind: 'hold', time: T1 - T0 },
+      { kind: 'line', len: 110, time: 1 - T1 },
+    ],
+    body,
+    left: feet('left'),
+    right: feet('right'),
+    phases: [
+      { label: 'Nájezd', startT: 0, endT: T0, cue: 'Pomalu vpřed po dvou a zastav se nad bříšky, ruce u těla, kolena pružná.' },
+      {
+        label: 'První otáčka',
+        startT: T0,
+        endT: round4(T0 + 6 * period),
+        cue: 'Levá krok dozadu do volného rohu, pak pravá, pak zase levá — stojná noha se jen otočí na bříšku. Tři kroky = půl otáčky.',
+      },
+      {
+        label: 'Druhá otáčka',
+        startT: round4(T0 + 6 * period),
+        endT: T1,
+        cue: 'Drž rytmus a kroky těsně pod těžištěm, odlehčuj paty, ať se rotace nikam neposouvá.',
+      },
+      { label: 'Výjezd', startT: T1, endT: 1, cue: 'Postav obě nohy vedle sebe, rozhlédni se a vyjeď vpřed.' },
+    ],
+  }
 }
+
+const round4 = (v: number): number => Math.round(v * 10000) / 10000
 
 /** Freestyle / FSIKS tricks. */
 const R2D = 180 / Math.PI
@@ -208,7 +294,7 @@ function grapevineMove(): MoveSpec {
     phases.push({
       label: 'Jízda vpřed – nohy se kříží a rozevírají',
       startT: timeOfP(from + 0.5 + turn),
-      endT: timeOfP(from + 1.5 - turn),
+      endT: timeOfP(from + 1 - turn),
       cue: 'Pravá brusle projde za levou a nohy se rozevřou do širokého „V“. Váhu přenášej z brusle na brusli, kolena drž pružná.',
     })
   }
@@ -602,20 +688,20 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0, a: 0, n: -12, yaw: 0, contact: 'blade', edge: 'F' },
       { t: 0.36, a: 0, n: -12, yaw: 0 },
       { t: 0.38, a: 6, n: -12, yaw: 10, lift: 6, contact: 'air' },
-      { t: 0.44, a: 24, n: 10, yaw: 55, lift: 4 },
-      { t: 0.46, a: 26, n: 14, yaw: 65, lift: 0, contact: 'skid', edge: 'I' },
-      { t: 0.8, a: 24, n: 14, yaw: 65 },
+      { t: 0.44, a: 24, n: 10, yaw: 60, lift: 4 },
+      { t: 0.46, a: 26, n: 14, yaw: 75, lift: 0, contact: 'skid', edge: 'I' },
+      { t: 0.8, a: 24, n: 14, yaw: 75 },
       { t: 0.82, contact: 'blade', edge: 'F' },
-      { t: 1, a: 24, n: 14, yaw: 65 },
+      { t: 1, a: 24, n: 14, yaw: 75 },
     ],
     right: [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade', edge: 'F', weight: 0.5 },
       { t: 0.36, a: 0, n: 12, yaw: 0, edge: 'I', weight: 0.5 },
       { t: 0.4, a: -4, n: 8, yaw: -10, weight: 1 },
-      { t: 0.46, a: -10, n: 4, yaw: -30, contact: 'skid', edge: 'I', weight: 0.7 },
-      { t: 0.8, a: -10, n: 4, yaw: -32, weight: 0.5 },
+      { t: 0.46, a: -10, n: 4, yaw: -40, contact: 'skid', edge: 'I', weight: 0.7 },
+      { t: 0.8, a: -10, n: 4, yaw: -42, weight: 0.5 },
       { t: 0.82, contact: 'blade', edge: 'F' },
-      { t: 1, a: -10, n: 4, yaw: -32, weight: 0.5 },
+      { t: 1, a: -10, n: 4, yaw: -42, weight: 0.5 },
     ],
     phases: [
       { label: 'Nájezd', startT: 0, endT: 0.36, cue: 'Jeď vpřed po dvou nohách, váhu postupně přenášej na pravou.' },
@@ -658,9 +744,12 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0, a: 0, n: -12, yaw: 180, contact: 'blade' },
       { t: 0.2, a: 0, n: -12, yaw: 180, contact: 'air', lift: 4 },
       { t: 0.22, frame: 'body', a: 0, n: 12, yaw: 0, lift: 6 },
-      { t: 0.34, a: -16, n: -30, yaw: -40, lift: 4 },
+      // Crossed behind the standing leg (legitimate side swap of the free foot).
+      { t: 0.28, a: -26, n: -8, yaw: -25, lift: 8 },
+      { t: 0.34, a: -18, n: -30, yaw: -40, lift: 4 },
       { t: 0.72, a: -20, n: -36, yaw: -45, lift: 3 },
-      { t: 0.8, a: -4, n: 0, yaw: -10, lift: 8 },
+      { t: 0.77, a: -24, n: -10, yaw: -25, lift: 8 },
+      { t: 0.8, a: -6, n: 8, yaw: -10, lift: 8 },
       { t: 0.82, frame: 'path', a: 0, n: -12, yaw: 180, lift: 0, contact: 'blade' },
       { t: 1, a: 0, n: -12, yaw: 180 },
     ],
@@ -707,8 +796,9 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0.585, a: -16, n: 16, yaw: 0, lift: 14 },
       { t: 0.61, a: -16, n: 0, yaw: -90, lift: 0, contact: 'skid', edge: 'O' },
       { t: 0.62, a: -16, n: 0, yaw: -90 },
-      { t: 0.71, a: -10, n: -10, yaw: -45 },
-      { t: 0.8, a: 0, n: -12, yaw: 0, contact: 'blade', edge: 'auto' },
+      { t: 0.71, a: -10, n: -10, yaw: -45, edge: 'F' },
+      { t: 0.8, a: 0, n: -12, yaw: 0, contact: 'blade', edge: 'F' },
+      { t: 0.86, edge: 'auto' },
       { t: 1, a: 0, n: -12, yaw: 0 },
     ],
     // Right: skids out ahead in the direction of travel (inside edge, braking like the front
@@ -719,8 +809,9 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0.3, a: 38, n: 4, yaw: -70 },
       { t: 0.56, a: 36, n: 4, yaw: -72 },
       { t: 0.62, a: 16, n: 0, yaw: -90 },
-      { t: 0.71, a: 10, n: 10, yaw: -45 },
-      { t: 0.8, a: 0, n: 12, yaw: 0, contact: 'blade', edge: 'auto' },
+      { t: 0.71, a: 10, n: 10, yaw: -45, edge: 'F' },
+      { t: 0.8, a: 0, n: 12, yaw: 0, contact: 'blade', edge: 'F' },
+      { t: 0.86, edge: 'auto' },
       { t: 1, a: 0, n: 12, yaw: 0 },
     ],
     phases: [
@@ -858,10 +949,11 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     left: [
       { t: 0, a: 0, n: -12, yaw: 0, contact: 'blade', edge: 'F' },
       { t: 0.14, a: 0, n: -14, yaw: 0, edge: 'I' },
-      { t: 0.22, a: 0, n: -26, yaw: 0 },
-      { t: 0.8, a: 0, n: -26, yaw: 0 },
-      { t: 0.85, edge: 'F' },
-      { t: 0.9, a: 0, n: -12, yaw: 0 },
+      // The circling leg spirals out to a wide compass and narrows again only slowly, so the
+      // blade always glides along its own tracing.
+      { t: 0.36, a: 0, n: -42, yaw: 0 },
+      { t: 0.74, a: 0, n: -42, yaw: 0 },
+      { t: 0.88, a: 0, n: -22, yaw: 0, edge: 'F' },
       { t: 1, a: 0, n: -12, yaw: 0 },
     ],
     right: [
@@ -876,7 +968,7 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     phases: [
       { label: 'Nájezd', startT: 0, endT: 0.14, cue: 'Jeď vpřed po dvou, pokrč kolena a připrav pravou nohu.' },
       { label: 'Zapíchnutí středu', startT: 0.14, endT: 0.22, cue: 'Zaboř pravou špičku do ledu pod tělem — to je hrot kružítka, pata míří k levé brusli.' },
-      { label: 'Kroužení', startT: 0.22, endT: 0.84, cue: 'Levá noha vede kruh na vnitřní hraně vpřed, váha nad středovou nohou, boky ke středu.' },
+      { label: 'Kroužení', startT: 0.22, endT: 0.84, cue: 'Levou nohu natáhni do strany a veď ji v pevném kruhu po vnitřní hraně vpřed; váha nad středovou nohou, boky ke středu.' },
       { label: 'Výjezd', startT: 0.84, endT: 1, cue: 'Vytáhni špičku z ledu, postav obě nohy a vyjeď vpřed.' },
     ],
   },
@@ -923,33 +1015,7 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     ],
   },
 
-  {
-    trickId: 'triangle-spin',
-    title: 'Triangle Spin (otáčení po krocích)',
-    source: 'fsiks-tricktionary',
-    notes:
-      'Rotace na místě proti směru hodinových ručiček: nohy se střídavě zvedají a pokládají, tři kroky na jednu otáčku, takže stopy kroků tvoří malý trojúhelník. Stojná brusle se vždy jen otáčí na bříšku (přišpendlená).',
-    durationSec: 6,
-    path: [
-      { kind: 'line', len: 110, time: 0.16 },
-      { kind: 'spin', turns: -2, radius: 3, time: 0.68 },
-      { kind: 'line', len: 110, time: 0.16 },
-    ],
-    body: [
-      { t: 0, hipYaw: 0, shoulderYaw: 0, rise: -6 },
-      { t: 0.16, hipYaw: 0, shoulderYaw: -15, rise: -10 },
-      { t: 0.84, hipYaw: 0, shoulderYaw: -15, rise: -10 },
-      { t: 1, hipYaw: 0, shoulderYaw: 0, rise: -6 },
-    ],
-    left: steppingFeet(0.16, 0.84, 6, 'left'),
-    right: steppingFeet(0.16, 0.84, 6, 'right'),
-    phases: [
-      { label: 'Nájezd', startT: 0, endT: 0.16, cue: 'Pomalu vpřed po dvou, ruce u těla, kolena pružná.' },
-      { label: 'První otáčka', startT: 0.16, endT: 0.5, cue: 'Malými kroky přes bříška: pravá, levá, pravá — každý krok pootočí tělo o třetinu kruhu.' },
-      { label: 'Druhá otáčka', startT: 0.5, endT: 0.84, cue: 'Odlehčuj paty a drž kroky těsně pod těžištěm, ať se rotace nikam neposouvá.' },
-      { label: 'Výjezd', startT: 0.84, endT: 1, cue: 'Polož obě nohy, rozhlédni se a vyjeď vpřed.' },
-    ],
-  },
+  triangleSpinMove(),
 
   {
     trickId: 'pendulum-footwork',
@@ -985,11 +1051,13 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
       { t: 0, a: 0, n: -12, yaw: 0, contact: 'blade' },
       { t: 0.08, a: 0, n: -6, yaw: 0 },
       { t: 0.23, a: 0, n: -6, yaw: 0 },
+      { t: 0.241, contact: 'air', lift: 0 },
       { t: 0.25, frame: 'body', a: 0, n: -14, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.33, a: 12, n: -50, yaw: -20, lift: 30 },
       { t: 0.41, a: 0, n: -12, yaw: 0, lift: 4 },
       { t: 0.42, frame: 'path', a: 0, n: -6, yaw: 0, lift: 0, contact: 'blade' },
       { t: 0.59, a: 0, n: -6, yaw: 0 },
+      { t: 0.601, contact: 'air', lift: 0 },
       { t: 0.61, frame: 'body', a: 0, n: -14, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.69, a: 12, n: -50, yaw: -20, lift: 30 },
       { t: 0.77, a: 0, n: -12, yaw: 0, lift: 4 },
@@ -1000,16 +1068,19 @@ export const FREESTYLE_MOVES: MoveSpec[] = [
     right: [
       { t: 0, a: 0, n: 12, yaw: 0, contact: 'blade' },
       { t: 0.07, a: 0, n: 12, yaw: 0 },
+      { t: 0.075, contact: 'air', lift: 0 },
       { t: 0.09, frame: 'body', a: 0, n: 14, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.16, a: 12, n: 50, yaw: 20, lift: 30 },
       { t: 0.23, a: 0, n: 12, yaw: 0, lift: 4 },
       { t: 0.24, frame: 'path', a: 0, n: 6, yaw: 0, lift: 0, contact: 'blade' },
       { t: 0.41, a: 0, n: 6, yaw: 0 },
+      { t: 0.421, contact: 'air', lift: 0 },
       { t: 0.43, frame: 'body', a: 0, n: 14, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.51, a: 12, n: 50, yaw: 20, lift: 30 },
       { t: 0.59, a: 0, n: 12, yaw: 0, lift: 4 },
       { t: 0.6, frame: 'path', a: 0, n: 6, yaw: 0, lift: 0, contact: 'blade' },
       { t: 0.77, a: 0, n: 6, yaw: 0 },
+      { t: 0.781, contact: 'air', lift: 0 },
       { t: 0.79, frame: 'body', a: 0, n: 14, yaw: 0, lift: 6, contact: 'air' },
       { t: 0.86, a: 12, n: 46, yaw: 20, lift: 26 },
       { t: 0.92, a: 0, n: 12, yaw: 0, lift: 4 },

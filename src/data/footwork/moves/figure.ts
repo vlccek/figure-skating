@@ -117,22 +117,22 @@ const threeTurn: MoveSpec = {
   body: [
     { t: 0, hipYaw: 0, shoulderYaw: -10, rise: 0 },
     { t: 0.3, hipYaw: 0, shoulderYaw: -32, rise: -12 },
-    { t: 0.48, hipYaw: -2, shoulderYaw: -40, rise: -2 },
-    { t: 0.52, hipYaw: -178, shoulderYaw: -150, rise: -6 },
+    { t: 0.465, hipYaw: -2, shoulderYaw: -40, rise: -2 },
+    { t: 0.535, hipYaw: -178, shoulderYaw: -150, rise: -6 },
     { t: 0.75, hipYaw: -178, shoulderYaw: -160, rise: -10 },
     { t: 1, hipYaw: -180, shoulderYaw: -165, rise: -4 },
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.501, w: 0.02, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+    ...cusp({ t: 0.501, w: 0.035, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
     { t: 1, n: 4, yaw: -180 },
   ],
-  right: [...freeLegThroughTurn(1, 0.5, 0.02), { t: 1, a: -40, n: 2, lift: 20 }],
+  right: [...freeLegThroughTurn(1, 0.5, 0.035), { t: 1, a: -40, n: 2, lift: 20 }],
   phases: [
     { label: 'Nájezd po vnější hraně', startT: 0, endT: 0.3, cue: 'Jeď čistým obloukem na levé vnější hraně vpřed, volná noha za tělem.' },
-    { label: 'Natočení ramen', startT: 0.3, endT: 0.48, cue: 'Pokrč koleno a natoč ramena do kruhu, volný bok drž vzadu.' },
-    { label: 'Obrat o 180°', startT: 0.48, endT: 0.52, cue: 'Zvedni se a otoč nůž na přední části o 180° po směru oblouku — hrot stopy míří do středu kruhu.' },
-    { label: 'Výjezd vzad', startT: 0.52, endT: 1, cue: 'Zkontroluj ramena proti rotaci, pokrč koleno a vyjeď na levé vnitřní hraně vzad.' },
+    { label: 'Natočení ramen', startT: 0.3, endT: 0.465, cue: 'Pokrč koleno a natoč ramena do kruhu, volný bok drž vzadu.' },
+    { label: 'Obrat o 180°', startT: 0.465, endT: 0.535, cue: 'Zvedni se a otoč nůž na přední části o 180° po směru oblouku — hrot stopy míří do středu kruhu.' },
+    { label: 'Výjezd vzad', startT: 0.535, endT: 1, cue: 'Zkontroluj ramena proti rotaci, pokrč koleno a vyjeď na levé vnitřní hraně vzad.' },
   ],
 }
 
@@ -209,13 +209,13 @@ const SALCHOW_PATH: MoveSpec['path'] = [
 const ENTRY_THREE_BODY: BodyKey[] = [
   { t: 0, hipYaw: 0, shoulderYaw: -10, rise: 0 },
   { t: 0.12, hipYaw: 0, shoulderYaw: -30, rise: -12 },
-  { t: 0.205, hipYaw: -2, shoulderYaw: -38, rise: -2 },
-  { t: 0.235, hipYaw: -178, shoulderYaw: -155, rise: -6 },
+  { t: 0.198, hipYaw: -2, shoulderYaw: -38, rise: -2 },
+  { t: 0.242, hipYaw: -178, shoulderYaw: -155, rise: -6 },
   { t: 0.32, hipYaw: -178, shoulderYaw: -160, rise: -6 },
 ]
 const ENTRY_THREE_LEFT: FootKey[] = [
   { t: 0, n: -4, yaw: 0, contact: 'blade' },
-  ...cusp({ t: 0.22, w: 0.014, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+  ...cusp({ t: 0.22, w: 0.022, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
   { t: 0.44, n: 4, yaw: -180 },
   { t: 0.5, edge: 'I' },
   { t: 0.56, n: 4, yaw: -180 },
@@ -223,7 +223,7 @@ const ENTRY_THREE_LEFT: FootKey[] = [
   { t: 0.62, a: 0, n: -6, lift: 40 },
   ...freeLegAfterLanding(0.66),
 ]
-const ENTRY_THREE_FREE: FootKey[] = [...freeLegThroughTurn(1, 0.22, 0.015), { t: 0.36, a: -42, n: 10, lift: 18 }]
+const ENTRY_THREE_FREE: FootKey[] = [...freeLegThroughTurn(1, 0.22, 0.022), { t: 0.36, a: -42, n: 10, lift: 18 }]
 
 const salchowJump: MoveSpec = {
   trickId: 'salchow-jump',
@@ -253,8 +253,8 @@ const salchowJump: MoveSpec = {
     ...rboLanding(0.66),
   ],
   phases: [
-    { label: 'Nájezd a trojka', startT: 0, endT: 0.24, cue: 'Levá vnější vpřed, ramena do kruhu, trojkou přejdi na levou vnitřní hranu vzad.' },
-    { label: 'Hrana vzad', startT: 0.24, endT: 0.47, cue: 'Zkontroluj ramena, volnou nohu drž vzadu a nech levou vnitřní hranu kreslit klidný oblouk.' },
+    { label: 'Nájezd a trojka', startT: 0, endT: 0.25, cue: 'Levá vnější vpřed, ramena do kruhu, trojkou přejdi na levou vnitřní hranu vzad.' },
+    { label: 'Hrana vzad', startT: 0.25, endT: 0.47, cue: 'Zkontroluj ramena, volnou nohu drž vzadu a nech levou vnitřní hranu kreslit klidný oblouk.' },
     { label: 'Švih volné nohy', startT: 0.47, endT: 0.58, cue: 'Hluboko v koleni veď pravou nohu širokým obloukem kolem a dopředu, pravé rameno zůstává vpředu.' },
     { label: 'Odraz a otáčka', startT: 0.58, endT: 0.66, cue: 'Propni levou nohu z hrany bez zoubku, sbal paže a protoč celou otáčku.' },
     { label: 'Doskok a výjezd', startT: 0.66, endT: 1, cue: 'Dopadni na špičku pravé brusle do pokrčeného kolene a vyjeď na pravé vnější vzad, levá noha natažená vzadu.' },
@@ -286,7 +286,7 @@ const toeLoopJump: MoveSpec = {
     ...singleJumpBody(0.58, 0.66),
   ],
   left: [
-    ...freeLegThroughTurn(-1, 0.22, 0.015),
+    ...freeLegThroughTurn(-1, 0.22, 0.022),
     { t: 0.33, a: -38, n: -8, lift: 20 },
     { t: 0.43, a: -42, n: -8, lift: 20 },
     { t: 0.49, a: -54, n: -10, lift: 14 },
@@ -298,7 +298,7 @@ const toeLoopJump: MoveSpec = {
   ],
   right: [
     { t: 0, n: 4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.22, w: 0.014, nIn: 4, nApex: -8, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'I', edgeOut: 'O' }),
+    ...cusp({ t: 0.22, w: 0.022, nIn: 4, nApex: -8, nOut: -4, yawIn: 0, yawOut: -180, edgeIn: 'I', edgeOut: 'O' }),
     { t: 0.48, n: -4, yaw: -180 },
     { t: 0.5, edge: 'O' },
     { t: 0.56, n: -4, yaw: -180 },
@@ -307,8 +307,8 @@ const toeLoopJump: MoveSpec = {
     ...rboLanding(0.66),
   ],
   phases: [
-    { label: 'Nájezd a trojka', startT: 0, endT: 0.24, cue: 'Pravá vnitřní vpřed, trojkou se obrať na pravou vnější hranu vzad.' },
-    { label: 'Hrana vzad', startT: 0.24, endT: 0.49, cue: 'Drž pravou vnější hranu vzad, levá noha natažená vzadu, ramena zkontrolovaná.' },
+    { label: 'Nájezd a trojka', startT: 0, endT: 0.25, cue: 'Pravá vnitřní vpřed, trojkou se obrať na pravou vnější hranu vzad.' },
+    { label: 'Hrana vzad', startT: 0.25, endT: 0.49, cue: 'Drž pravou vnější hranu vzad, levá noha natažená vzadu, ramena zkontrolovaná.' },
     { label: 'Zapíchnutí zoubku', startT: 0.49, endT: 0.58, cue: 'Pokrč pravé koleno a zapíchni levý zoubek daleko za sebe — boky přejedou nad zoubek.' },
     { label: 'Přeskok a otáčka', startT: 0.58, endT: 0.66, cue: 'Přeskoč přes levý zoubek, sbal paže a protoč celou otáčku.' },
     { label: 'Doskok a výjezd', startT: 0.66, endT: 1, cue: 'Dopadni na pravou vnější hranu vzad do pokrčeného kolene, levá noha jde dozadu.' },
@@ -389,8 +389,8 @@ const flipJump: MoveSpec = {
     ...rboLanding(0.66),
   ],
   phases: [
-    { label: 'Nájezd a trojka', startT: 0, endT: 0.24, cue: 'Levá vnější vpřed, trojkou se obrať na levou vnitřní hranu vzad.' },
-    { label: 'Hrana vzad', startT: 0.24, endT: 0.49, cue: 'Drž levou vnitřní hranu vzad, pravou nohu natáhni rovně za sebe.' },
+    { label: 'Nájezd a trojka', startT: 0, endT: 0.25, cue: 'Levá vnější vpřed, trojkou se obrať na levou vnitřní hranu vzad.' },
+    { label: 'Hrana vzad', startT: 0.25, endT: 0.49, cue: 'Drž levou vnitřní hranu vzad, pravou nohu natáhni rovně za sebe.' },
     { label: 'Zapíchnutí zoubku', startT: 0.49, endT: 0.58, cue: 'Pokrč levé koleno a zapíchni pravý zoubek za levou patu, ne křížem za ni.' },
     { label: 'Odraz a otáčka', startT: 0.58, endT: 0.66, cue: 'Propni odraz přes pravý zoubek, sbal paže a protoč celou otáčku.' },
     { label: 'Doskok a výjezd', startT: 0.66, endT: 1, cue: 'Dopadni na pravou vnější hranu vzad do pokrčeného kolene a kontrolovaně vyjeď.' },
@@ -563,9 +563,9 @@ function spinPath(spinTurns: number, spinTime: number): MoveSpec['path'] {
   const rest = 1 - spinTime
   const k = rest / 0.6
   return [
-    { kind: 'arc', radius: 260, turn: -70, time: 0.2 * k },
-    { kind: 'arc', radius: 260, turn: -14, time: 0.05 * k },
-    { kind: 'arc', radius: 110, turn: -160, time: 0.12 * k },
+    { kind: 'arc', radius: 260, turn: -70, time: 0.16 * k },
+    { kind: 'arc', radius: 260, turn: -14, time: 0.035 * k },
+    { kind: 'arc', radius: 110, turn: -160, time: 0.175 * k },
     { kind: 'arc', radius: 42, turn: -230, time: 0.1 * k },
     { kind: 'spin', turns: spinTurns, radius: 12, time: spinTime },
     { kind: 'arc', radius: 120, turn: -80, time: 0.13 * k },
@@ -578,13 +578,13 @@ const oneFootSpin: MoveSpec = {
   source: 'figureskating-guide',
   notes: 'Nájezd LVven, trojka, zužující se oblouk na LZdov, vystředění, otáčení na místě a výjezd na PZven.',
   durationSec: 5.2,
-  // 0.2, 0.25, 0.37, 0.47 | spin to 0.87 | exit
+  // 0.16, 0.195, 0.37, 0.47 | spin to 0.87 | exit
   path: spinPath(-4, 0.4),
   body: [
     { t: 0, hipYaw: 0, shoulderYaw: -15, rise: 0 },
-    { t: 0.17, hipYaw: 0, shoulderYaw: -38, rise: -12 },
-    { t: 0.213, hipYaw: -2, shoulderYaw: -45, rise: -2 },
-    { t: 0.237, hipYaw: -178, shoulderYaw: -155, rise: -10 },
+    { t: 0.12, hipYaw: 0, shoulderYaw: -38, rise: -12 },
+    { t: 0.1475, hipYaw: -2, shoulderYaw: -45, rise: -2 },
+    { t: 0.2075, hipYaw: -178, shoulderYaw: -155, rise: -10 },
     { t: 0.4, hipYaw: -180, shoulderYaw: -175, rise: -8 },
     { t: 0.5, hipYaw: -180, shoulderYaw: -180, rise: 0 },
     { t: 0.87, hipYaw: -180, shoulderYaw: -180, rise: 2 },
@@ -593,7 +593,7 @@ const oneFootSpin: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.225, w: 0.012, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+    ...cusp({ t: 0.1775, w: 0.03, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
     { t: 0.37, n: 4, yaw: -180 },
     { t: 0.47, n: -4, yaw: -180 },
     { t: 0.87, n: -4, yaw: -180 },
@@ -601,8 +601,7 @@ const oneFootSpin: MoveSpec = {
     { t: 1, a: -40, n: -10, lift: 22 },
   ],
   right: [
-    { t: 0, frame: 'body', a: -40, n: 10, yaw: 0, lift: 18, contact: 'air' },
-    { t: 0.213, a: -14, n: 12, lift: 10 },
+    ...freeLegThroughTurn(1, 0.1775, 0.03).slice(0, 4),
     { t: 0.3, a: 30, n: 24, lift: 18 },
     { t: 0.47, a: 26, n: 22, lift: 22 },
     { t: 0.58, a: 10, n: 8, lift: 16 },
@@ -613,8 +612,8 @@ const oneFootSpin: MoveSpec = {
     { t: 1, a: 0, n: -4, yaw: -180 },
   ],
   phases: [
-    { label: 'Nájezd a trojka', startT: 0, endT: 0.25, cue: 'Levá vnější vpřed, ramena do kruhu, trojkou přejdi na levou vnitřní vzad.' },
-    { label: 'Zužující se oblouk', startT: 0.25, endT: 0.47, cue: 'Oblouk se stáčí do malého kruhu, volná noha je široko vpředu a táhne rotaci.' },
+    { label: 'Nájezd a trojka', startT: 0, endT: 0.22, cue: 'Levá vnější vpřed, ramena do kruhu, trojkou přejdi na levou vnitřní vzad.' },
+    { label: 'Zužující se oblouk', startT: 0.22, endT: 0.47, cue: 'Oblouk se stáčí do malého kruhu, volná noha je široko vpředu a táhne rotaci.' },
     { label: 'Vystředění', startT: 0.47, endT: 0.58, cue: 'Boky se přestanou posouvat — točíš se na přední části nože, na místě.' },
     { label: 'Otáčení', startT: 0.58, endT: 0.87, cue: 'Volnou nohu přitáhni ke kotníku stojné nohy, paže k tělu: pirueta zrychlí.' },
     { label: 'Výjezd', startT: 0.87, endT: 1, cue: 'Otevři paže, přešlápni na pravou nohu a vyjeď vzad po vnější hraně.' },
@@ -631,9 +630,9 @@ const sitSpin: MoveSpec = {
   path: spinPath(-5, 0.45),
   body: [
     { t: 0, hipYaw: 0, shoulderYaw: -15, rise: 0 },
-    { t: 0.15, hipYaw: 0, shoulderYaw: -38, rise: -12 },
-    { t: 0.195, hipYaw: -2, shoulderYaw: -45, rise: -2 },
-    { t: 0.217, hipYaw: -178, shoulderYaw: -155, rise: -8 },
+    { t: 0.11, hipYaw: 0, shoulderYaw: -38, rise: -12 },
+    { t: 0.139, hipYaw: -2, shoulderYaw: -45, rise: -2 },
+    { t: 0.187, hipYaw: -178, shoulderYaw: -155, rise: -8 },
     { t: 0.339, hipYaw: -180, shoulderYaw: -172, rise: -12 },
     { t: 0.431, hipYaw: -180, shoulderYaw: -176, rise: -22 },
     { t: 0.5, hipYaw: -180, shoulderYaw: -180, rise: -45 },
@@ -645,7 +644,7 @@ const sitSpin: MoveSpec = {
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.2065, w: 0.011, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
+    ...cusp({ t: 0.163, w: 0.024, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'I' }),
     { t: 0.339, n: 4, yaw: -180 },
     { t: 0.431, n: -4, yaw: -180 },
     { t: 0.881, n: -4, yaw: -180 },
@@ -653,8 +652,7 @@ const sitSpin: MoveSpec = {
     { t: 1, a: -40, n: -10, lift: 22 },
   ],
   right: [
-    { t: 0, frame: 'body', a: -40, n: 10, yaw: 0, lift: 18, contact: 'air' },
-    { t: 0.195, a: -14, n: 12, lift: 10 },
+    ...freeLegThroughTurn(1, 0.163, 0.024).slice(0, 4),
     { t: 0.28, a: 30, n: 24, lift: 18 },
     { t: 0.431, a: 32, n: 16, lift: 14 },
     { t: 0.5, a: 50, n: 8, lift: 10 },
@@ -666,15 +664,15 @@ const sitSpin: MoveSpec = {
     { t: 1, a: 0, n: -4, yaw: -180 },
   ],
   phases: [
-    { label: 'Nájezd a trojka', startT: 0, endT: 0.229, cue: 'Levá vnější vpřed, trojkou přejdi na levou vnitřní hranu vzad.' },
-    { label: 'Zužující se oblouk', startT: 0.229, endT: 0.431, cue: 'Oblouk se stáčí do malého kruhu, volná noha široko vpředu, začni klesat v koleni.' },
+    { label: 'Nájezd a trojka', startT: 0, endT: 0.2, cue: 'Levá vnější vpřed, trojkou přejdi na levou vnitřní hranu vzad.' },
+    { label: 'Zužující se oblouk', startT: 0.2, endT: 0.431, cue: 'Oblouk se stáčí do malého kruhu, volná noha široko vpředu, začni klesat v koleni.' },
     { label: 'Sed', startT: 0.431, endT: 0.5, cue: 'Klesni v levém koleni, až je stehno rovnoběžně s ledem; trup vzpřímený.' },
     { label: 'Otáčení v sedu', startT: 0.5, endT: 0.78, cue: 'Volná noha natažená vpřed, váha nad bříškem levé brusle, točíš se na místě.' },
     { label: 'Zvednutí a výjezd', startT: 0.78, endT: 1, cue: 'Zvedni se z kolena do osy, otevři paže a přešlápni na pravou vnější vzad.' },
   ],
 }
 
-const TURN_FREE_LEG: FootKey[] = [...freeLegThroughTurn(1, 0.5, 0.02), { t: 1, a: -40, n: 2, lift: 20 }]
+const TURN_FREE_LEG: FootKey[] = [...freeLegThroughTurn(1, 0.5, 0.035), { t: 1, a: -40, n: 2, lift: 20 }]
 
 const bracketTurn: MoveSpec = {
   trickId: 'bracket-turn',
@@ -690,22 +688,22 @@ const bracketTurn: MoveSpec = {
   body: [
     { t: 0, hipYaw: 4, shoulderYaw: -10, rise: 0 },
     { t: 0.3, hipYaw: 3, shoulderYaw: -32, rise: -12 },
-    { t: 0.48, hipYaw: 2, shoulderYaw: -40, rise: -2 },
-    { t: 0.52, hipYaw: 178, shoulderYaw: 150, rise: -6 },
+    { t: 0.465, hipYaw: 2, shoulderYaw: -40, rise: -2 },
+    { t: 0.535, hipYaw: 178, shoulderYaw: 150, rise: -6 },
     { t: 0.75, hipYaw: 176, shoulderYaw: 160, rise: -10 },
     { t: 1, hipYaw: 178, shoulderYaw: 164, rise: -4 },
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.501, w: 0.02, nIn: -4, nApex: 8, nOut: 4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'I' }),
+    ...cusp({ t: 0.501, w: 0.035, nIn: -4, nApex: 8, nOut: 4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'I' }),
     { t: 1, n: 4, yaw: 180 },
   ],
   right: TURN_FREE_LEG,
   phases: [
     { label: 'Nájezd v kontrarotaci', startT: 0, endT: 0.3, cue: 'Jeď na levé vnější hraně vpřed, ramena natočená do kruhu, boky drží oblouk.' },
-    { label: 'Příprava', startT: 0.3, endT: 0.48, cue: 'Pokrč koleno, ramena pevně v kruhu, váhu přenes pod bříško nože.' },
-    { label: 'Obrat ven z kruhu', startT: 0.48, endT: 0.52, cue: 'Otoč brusli o 180° proti oblouku — hrot stopy míří ven z kruhu.' },
-    { label: 'Výjezd vzad', startT: 0.52, endT: 1, cue: 'Okamžitě zablokuj ramena a vyjeď na levé vnitřní hraně vzad ve stejném kruhu.' },
+    { label: 'Příprava', startT: 0.3, endT: 0.465, cue: 'Pokrč koleno, ramena pevně v kruhu, váhu přenes pod bříško nože.' },
+    { label: 'Obrat ven z kruhu', startT: 0.465, endT: 0.535, cue: 'Otoč brusli o 180° proti oblouku — hrot stopy míří ven z kruhu.' },
+    { label: 'Výjezd vzad', startT: 0.535, endT: 1, cue: 'Okamžitě zablokuj ramena a vyjeď na levé vnitřní hraně vzad ve stejném kruhu.' },
   ],
 }
 
@@ -726,22 +724,22 @@ const rockerTurn: MoveSpec = {
   body: [
     { t: 0, hipYaw: 0, shoulderYaw: -10, rise: 0 },
     { t: 0.3, hipYaw: 0, shoulderYaw: -32, rise: -12 },
-    { t: 0.48, hipYaw: -2, shoulderYaw: -40, rise: -2 },
-    { t: 0.52, hipYaw: -178, shoulderYaw: -150, rise: -6 },
+    { t: 0.465, hipYaw: -2, shoulderYaw: -40, rise: -2 },
+    { t: 0.535, hipYaw: -178, shoulderYaw: -150, rise: -6 },
     { t: 0.75, hipYaw: -178, shoulderYaw: -160, rise: -10 },
     { t: 1, hipYaw: -180, shoulderYaw: -165, rise: -4 },
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.5, w: 0.02, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'O' }),
+    ...cusp({ t: 0.501, w: 0.035, nIn: -4, nApex: -14, nOut: 4, yawIn: 0, yawOut: -180, edgeIn: 'O', edgeOut: 'O' }),
     { t: 1, n: 4, yaw: -180 },
   ],
   right: TURN_FREE_LEG,
   phases: [
     { label: 'Nájezd po vnější hraně', startT: 0, endT: 0.3, cue: 'Klidný oblouk na levé vnější hraně vpřed, ramena připravená k rotaci do kruhu.' },
-    { label: 'Natočení ramen', startT: 0.3, endT: 0.48, cue: 'Pokrč koleno a natoč ramena do prvního kruhu jako u trojky.' },
-    { label: 'Obrat do kruhu', startT: 0.48, endT: 0.52, cue: 'Otoč nůž o 180° do prvního kruhu, hranu nech vnější a těžiště přenes do nového oblouku.' },
-    { label: 'Výjezd do nového kruhu', startT: 0.52, endT: 1, cue: 'Vyjeď na levé vnější hraně vzad opačným obloukem, ramena zamčená.' },
+    { label: 'Natočení ramen', startT: 0.3, endT: 0.465, cue: 'Pokrč koleno a natoč ramena do prvního kruhu jako u trojky.' },
+    { label: 'Obrat do kruhu', startT: 0.465, endT: 0.535, cue: 'Otoč nůž o 180° do prvního kruhu, hranu nech vnější a těžiště přenes do nového oblouku.' },
+    { label: 'Výjezd do nového kruhu', startT: 0.535, endT: 1, cue: 'Vyjeď na levé vnější hraně vzad opačným obloukem, ramena zamčená.' },
   ],
 }
 
@@ -755,22 +753,22 @@ const counterTurn: MoveSpec = {
   body: [
     { t: 0, hipYaw: 4, shoulderYaw: -10, rise: 0 },
     { t: 0.3, hipYaw: 3, shoulderYaw: -32, rise: -12 },
-    { t: 0.48, hipYaw: 2, shoulderYaw: -40, rise: -2 },
-    { t: 0.52, hipYaw: 178, shoulderYaw: 150, rise: -6 },
+    { t: 0.465, hipYaw: 2, shoulderYaw: -40, rise: -2 },
+    { t: 0.535, hipYaw: 178, shoulderYaw: 150, rise: -6 },
     { t: 0.75, hipYaw: 176, shoulderYaw: 160, rise: -10 },
     { t: 1, hipYaw: 178, shoulderYaw: 164, rise: -4 },
   ],
   left: [
     { t: 0, n: -4, yaw: 0, contact: 'blade' },
-    ...cusp({ t: 0.5, w: 0.02, nIn: -4, nApex: 8, nOut: 4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'O' }),
+    ...cusp({ t: 0.501, w: 0.035, nIn: -4, nApex: 8, nOut: 4, yawIn: 0, yawOut: 180, edgeIn: 'O', edgeOut: 'O' }),
     { t: 1, n: 4, yaw: 180 },
   ],
   right: TURN_FREE_LEG,
   phases: [
     { label: 'Nájezd v kontrarotaci', startT: 0, endT: 0.3, cue: 'Levá vnější vpřed, horní polovina těla předtočená do kruhu jako u závorky.' },
-    { label: 'Příprava', startT: 0.3, endT: 0.48, cue: 'Pokrč koleno a přenes váhu ke špičce nože, prvním obloukem nezkracuj.' },
-    { label: 'Obrat ven z kruhu', startT: 0.48, endT: 0.52, cue: 'Vytoč chodidlo o 180° ven z prvního kruhu a zároveň přejdi do druhého oblouku.' },
-    { label: 'Výjezd do nového kruhu', startT: 0.52, endT: 1, cue: 'Zůstaň na levé vnější hraně vzad, pevně zablokuj ramena i paže a vyjeď dlouhým obloukem.' },
+    { label: 'Příprava', startT: 0.3, endT: 0.465, cue: 'Pokrč koleno a přenes váhu ke špičce nože, prvním obloukem nezkracuj.' },
+    { label: 'Obrat ven z kruhu', startT: 0.465, endT: 0.535, cue: 'Vytoč chodidlo o 180° ven z prvního kruhu a zároveň přejdi do druhého oblouku.' },
+    { label: 'Výjezd do nového kruhu', startT: 0.535, endT: 1, cue: 'Zůstaň na levé vnější hraně vzad, pevně zablokuj ramena i paže a vyjeď dlouhým obloukem.' },
   ],
 }
 

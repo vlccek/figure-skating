@@ -45,7 +45,7 @@ function buildFallbackSegment(): VideoSegment {
     startSec: 0,
     endSec: 0,
     type: 'demo',
-  };
+  }
 }
 
 function resolveInitialSegment(segments: VideoSegment[], initialSegmentId?: string): VideoSegment {
@@ -58,7 +58,6 @@ function resolveInitialSegment(segments: VideoSegment[], initialSegmentId?: stri
   )
 }
 
-// Writable ref owned by the player composable; mirrors the selected chapter.
 const activeSegment = ref<VideoSegment>(
   resolveInitialSegment(props.segments, props.initialSegmentId),
 )
@@ -81,7 +80,6 @@ const youtube = useYouTubePlayer({
 const hasSegments = computed(() => props.segments.length > 0)
 
 onMounted(() => {
-  // The container element only exists after mount; `initialize` needs it.
   if (props.isOnline && hasSegments.value && !youtube.ready.value) {
     void youtube.initialize()
   }
@@ -150,15 +148,15 @@ function restart(): void {
 </script>
 
 <template>
-  <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Video prvku">
+  <section class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4" aria-label="Video prvku">
     <div v-if="!hasSegments" class="py-8 text-center text-sm text-slate-500">
       Pro tento prvek zatím nejsou přidané video kapitoly.
     </div>
 
     <template v-else-if="!isOnline">
-      <div class="flex flex-col items-center gap-2 rounded-xl bg-amber-50 p-8 text-center text-amber-900">
-        <p class="text-lg font-semibold">📦 Offline režim – video není dostupné</p>
-        <p class="text-sm">
+      <div class="flex flex-col items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 p-8 text-center text-amber-900">
+        <p class="font-display text-lg font-bold">Offline režim – video není dostupné</p>
+        <p class="max-w-md text-sm">
           YouTube video vyžaduje internetové připojení. Kroky, tipy, poznámky i 3D model fungují i offline.
         </p>
       </div>
@@ -167,13 +165,13 @@ function restart(): void {
     <template v-else>
       <div
         v-if="youtube.error.value"
-        class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+        class="mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
         role="alert"
       >
         <p class="font-semibold">Video se nepodařilo přehrát</p>
         <p class="mt-0.5">{{ youtube.error.value }}</p>
       </div>
-      <div class="aspect-video w-full overflow-hidden rounded-xl bg-slate-900">
+      <div class="aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 shadow-lg ring-1 ring-slate-900/10">
         <div ref="container" class="h-full w-full" role="region" aria-label="Přehrávač YouTube videa"></div>
       </div>
       <div class="mt-4">

@@ -144,12 +144,12 @@ function goBack(): void {
 </script>
 
 <template>
-  <div v-if="!trick" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-    <h1 class="text-xl font-bold text-slate-900">Prvek nebyl nalezen</h1>
+  <div v-if="!trick" class="rounded-3xl border border-dashed border-slate-300 bg-white/90 p-10 text-center shadow-sm backdrop-blur-sm">
+    <h1 class="font-display text-2xl font-bold text-slate-900">Prvek nebyl nalezen</h1>
     <p class="mt-2 text-sm text-slate-600">Prvek „{{ trickId }}“ v kurikulu neexistuje.</p>
     <button
       type="button"
-      class="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+      class="mt-5 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-sky-600/20 transition hover:from-sky-500 hover:to-cyan-500"
       @click="goBack"
     >
       Zpět na kurikulum
@@ -179,14 +179,14 @@ function goBack(): void {
       />
     </template>
     <template v-if="resolvedPreviewImage" #preview>
-      <figure class="overflow-hidden rounded-xl border border-slate-200 bg-slate-950 p-2 shadow-sm">
+      <figure class="overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-950 p-3 shadow-md">
         <img
           :src="resolvedPreviewImage"
           :alt="`Animovaná ukázka prvku ${trick.name}`"
           loading="lazy"
-          class="mx-auto max-h-72 w-full rounded-lg object-contain"
+          class="mx-auto max-h-72 w-full rounded-2xl object-contain"
         />
-        <figcaption class="mt-1.5 text-center text-xs text-slate-400">
+        <figcaption class="mt-2 text-center text-xs text-slate-400">
           Zdroj: Nagyerdei Korisok – FSIKS Tricktionary
         </figcaption>
       </figure>

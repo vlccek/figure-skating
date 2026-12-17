@@ -20,13 +20,15 @@ const { isOnline } = useNetworkStatus()
   >
     <div
       v-if="!isOnline"
-      class="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900"
+      class="flex items-center justify-center gap-2 border-b border-amber-300/80 bg-amber-50/95 px-4 py-2 text-center text-xs font-medium text-amber-950 backdrop-blur sm:text-sm"
       role="status"
       aria-live="polite"
       data-testid="offline-banner"
     >
-      <span aria-hidden="true">📡</span>
-      Jsi offline. Kurikulum, poznámky i 3D modely fungují dál — YouTube videa vyžadují připojení k internetu.
+      <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
+      <span>
+        Jsi offline. Kurikulum, poznámky i 3D modely fungují dál — YouTube videa vyžadují připojení k internetu.
+      </span>
     </div>
   </Transition>
 </template>

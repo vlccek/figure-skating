@@ -26,7 +26,7 @@ function onSelectTrick(trickId: string): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-7">
     <ProgressSummaryBar
       :total-tricks="progressStore.summaryStats.total"
       :mastered-count="progressStore.summaryStats.mastered"

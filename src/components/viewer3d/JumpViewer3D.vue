@@ -8,12 +8,11 @@ import MocapControls from './MocapControls.vue'
 import SkeletonCanvas from './SkeletonCanvas.vue'
 
 /**
- * Interactive 3D skeleton viewer for a normalized mocap clip. Owns the
- * playback clock (rAF-driven, respects `fps` and the selected speed), the
+ * Interactive 3D skeleton viewer for a normalized mocap clip in a unified
+ * Midnight Rink obsidian studio shell. Owns the playback clock (rAF-driven),
  * play/pause + stepping state, local custom JSON upload (FS-Jump3D / H36M),
  * and clean loading/error/empty states.
  */
-/** Czech labels for the clip's data source. */
 const SOURCE_LABELS: Record<string, string> = {
   'FS-Jump3D': 'FS-Jump3D (reálný 3D záznam)',
   AthletePose3D: 'AthletePose3D (reálný 3D záznam)',
@@ -198,41 +197,45 @@ function restoreDefaultClip(): void {
 </script>
 
 <template>
-  <section class="rounded-2xl border border-slate-200 bg-slate-900 p-3 shadow-sm" aria-label="3D model prvku">
-    <div v-if="loading" class="flex h-72 items-center justify-center text-sm text-slate-300">
-      Načítám 3D model…
+  <section
+    class="rounded-3xl border border-slate-800 bg-gradient-to-b from-slate-950 to-slate-900 p-4 text-white shadow-2xl shadow-slate-950/30"
+    aria-label="3D model prvku"
+  >
+    <div v-if="loading" class="flex h-72 flex-col items-center justify-center gap-3 text-sm text-slate-300">
+      <span class="h-7 w-7 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" aria-hidden="true" />
+      <span>Načítám 3D model…</span>
     </div>
 
-    <div v-else-if="effectiveError" class="flex h-72 flex-col items-center justify-center gap-2 text-center text-sm text-rose-300">
-      <p class="text-base font-semibold">3D model se nepodařilo načíst</p>
-      <p>{{ effectiveError }}</p>
+    <div v-else-if="effectiveError" class="flex h-72 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-rose-300">
+      <p class="font-display text-base font-bold">3D model se nepodařilo načíst</p>
+      <p class="max-w-md text-rose-200/80">{{ effectiveError }}</p>
       <button
         v-if="customError"
         type="button"
-        class="mt-2 rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+        class="mt-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
         @click="restoreDefaultClip"
       >
         Obnovit výchozí model
       </button>
     </div>
 
-    <div v-else-if="!effectiveClip" class="flex h-72 flex-col items-center justify-center gap-1 text-center text-sm text-slate-400">
-      <p class="text-base font-semibold text-slate-200">3D model není k dispozici</p>
-      <p>Pro tento prvek zatím nemáme motion-capture záznam. Kroky a 2D animace fungují i bez něj.</p>
+    <div v-else-if="!effectiveClip" class="flex h-72 flex-col items-center justify-center gap-1.5 px-4 text-center text-sm text-slate-400">
+      <p class="font-display text-base font-bold text-slate-200">3D model není k dispozici</p>
+      <p class="max-w-md">Pro tento prvek zatím nemáme motion-capture záznam. Kroky a 2D animace fungují i bez něj.</p>
     </div>
 
     <template v-else>
-      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <div
-            class="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-800/80"
+            class="flex overflow-hidden rounded-xl border border-white/10 bg-white/[0.06] p-0.5"
             role="group"
             aria-label="Režim zobrazení 3D modelu"
           >
             <button
               type="button"
-              class="px-2.5 py-1 font-medium transition"
-              :class="viewMode === 'figure' ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              class="rounded-lg px-3 py-1 font-semibold transition"
+              :class="viewMode === 'figure' ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
               :aria-pressed="viewMode === 'figure'"
               @click="viewMode = 'figure'"
             >
@@ -240,8 +243,8 @@ function restoreDefaultClip(): void {
             </button>
             <button
               type="button"
-              class="px-2.5 py-1 font-medium transition"
-              :class="viewMode === 'skeleton' ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              class="rounded-lg px-3 py-1 font-semibold transition"
+              :class="viewMode === 'skeleton' ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
               :aria-pressed="viewMode === 'skeleton'"
               @click="viewMode = 'skeleton'"
             >
@@ -250,14 +253,14 @@ function restoreDefaultClip(): void {
           </div>
 
           <div
-            class="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-800/80"
+            class="flex overflow-hidden rounded-xl border border-white/10 bg-white/[0.06] p-0.5"
             role="group"
             aria-label="Režim kamery a ledu"
           >
             <button
               type="button"
-              class="px-2.5 py-1 font-medium transition"
-              :class="followSkater ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              class="rounded-lg px-3 py-1 font-semibold transition"
+              :class="followSkater ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
               :aria-pressed="followSkater"
               @click="followSkater = true"
             >
@@ -265,8 +268,8 @@ function restoreDefaultClip(): void {
             </button>
             <button
               type="button"
-              class="px-2.5 py-1 font-medium transition"
-              :class="!followSkater ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-700/70'"
+              class="rounded-lg px-3 py-1 font-semibold transition"
+              :class="!followSkater ? 'bg-sky-500 text-white shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'"
               :aria-pressed="!followSkater"
               @click="followSkater = false"
             >
@@ -275,25 +278,28 @@ function restoreDefaultClip(): void {
           </div>
         </div>
 
-        <div v-if="viewMode === 'figure'" class="flex items-center gap-3 text-[11px] text-slate-300">
+        <div v-if="viewMode === 'figure'" class="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-slate-300">
           <span class="inline-flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-full bg-sky-500" aria-hidden="true" />
+            <span class="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]" aria-hidden="true" />
             Levá brusle
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-full bg-orange-600" aria-hidden="true" />
+            <span class="h-2.5 w-2.5 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.8)]" aria-hidden="true" />
             Pravá brusle
           </span>
         </div>
       </div>
 
-      <SkeletonCanvas
-        :clip="effectiveClip"
-        :current-frame="currentFrame"
-        :reset-signal="resetSignal"
-        :view-mode="viewMode"
-        :follow-skater="followSkater"
-      />
+      <div class="overflow-hidden rounded-2xl border border-white/10 shadow-inner">
+        <SkeletonCanvas
+          :clip="effectiveClip"
+          :current-frame="currentFrame"
+          :reset-signal="resetSignal"
+          :view-mode="viewMode"
+          :follow-skater="followSkater"
+        />
+      </div>
+
       <MocapControls
         :is-playing="isPlaying"
         :current-frame="currentFrame"
@@ -310,7 +316,7 @@ function restoreDefaultClip(): void {
       />
     </template>
 
-    <div v-if="!loading" class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2.5 text-xs text-slate-300">
+    <div v-if="!loading" class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
       <div class="flex flex-wrap items-center gap-2">
         <input
           ref="fileInput"
@@ -322,7 +328,7 @@ function restoreDefaultClip(): void {
         />
         <button
           type="button"
-          class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-medium text-slate-200 transition hover:border-sky-500 hover:text-white"
+          class="rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 font-medium text-slate-200 transition hover:border-sky-400/60 hover:bg-white/10 hover:text-white"
           @click="triggerFileUpload"
         >
           Nahrát vlastní 3D JSON (FS-Jump3D / H36M)
@@ -330,13 +336,13 @@ function restoreDefaultClip(): void {
         <button
           v-if="customClip"
           type="button"
-          class="rounded-lg border border-amber-600/60 bg-amber-950/50 px-2.5 py-1 font-medium text-amber-200 transition hover:bg-amber-900/60"
+          class="rounded-xl border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 font-medium text-amber-200 transition hover:bg-amber-500/25"
           @click="restoreDefaultClip"
         >
           Obnovit výchozí model
         </button>
       </div>
-      <span v-if="effectiveClip" class="text-[11px] text-slate-400">
+      <span v-if="effectiveClip" class="text-[11px] font-medium text-slate-400">
         Zdroj: {{ SOURCE_LABELS[effectiveClip.source] ?? effectiveClip.source }}
       </span>
     </div>
